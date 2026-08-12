@@ -1,0 +1,83 @@
+# --- Django y Python ---
+# Archivos compilados de Python
+**/__pycache__/
+*.py[cod]
+*$py.class
+
+# Entornos virtuales (el nombre que le hayas dado)
+.venv/
+venv/
+env/
+ENV/
+
+# Base de datos local de desarrollo (por defecto SQLite)
+*.sqlite3
+
+# Archivos de medios subidos por usuarios (Media root)
+media/
+
+# Archivos estáticos recopilados (Static root)
+staticfiles/
+static_collected/
+
+# --- Credenciales y Seguridad ---
+# Variables de entorno con claves secretas
+.env
+secret_settings.py
+
+# --- Logs y Pruebas ---
+*.log
+htmlcov/
+.tox/
+.coverage
+.cache
+.pytest_cache/
+
+
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# dependencies
+node_modules/
+
+package-lock.json
+
+.vscode
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+example
+
+# generated native folders
+/ios
+/android

@@ -1,4 +1,3 @@
-import { change, control } from "../ionicTest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, expect, test, vi } from "vitest";
@@ -21,8 +20,8 @@ function openLogin() {
       </Routes>
     </MemoryRouter>
   );
-  change("Nombre de usuario", "demo");
-  change("Contraseña", "test");
+  fireEvent.change(screen.getByLabelText("Nombre de usuario"), { target: { value: "demo" } });
+  fireEvent.change(screen.getByLabelText("Contraseña"), { target: { value: "test" } });
 }
 
 test("permite mostrar la contraseña y avisa sin intentar renovar una sesión fallida", async () => {
@@ -31,9 +30,9 @@ test("permite mostrar la contraseña y avisa sin intentar renovar una sesión fa
   vi.stubGlobal("fetch", request);
   openLogin();
   fireEvent.click(screen.getByLabelText("Mostrar contraseña"));
-  expect(control("Contraseña")).toHaveProperty("type", "text");
+  expect(screen.getByLabelText("Contraseña")).toHaveProperty("type", "text");
   fireEvent.click(screen.getByLabelText("Ocultar contraseña"));
-  expect(control("Contraseña")).toHaveProperty("type", "password");
+  expect(screen.getByLabelText("Contraseña")).toHaveProperty("type", "password");
   fireEvent.submit(screen.getByText("Entrar").closest("form")!);
   expect(await screen.findByRole("alert")).toHaveTextContent("Usuario o contraseña incorrectos");
   expect(request).toHaveBeenCalledTimes(1);
@@ -54,8 +53,8 @@ test("Ubicaciones busca por ciudad y filtra por tipo", async () => {
   ]))));
   render(<Locations />);
   expect(await screen.findByText("Casa familiar")).toBeVisible();
-  change("Buscar ubicaciones", "avila");
+  fireEvent.change(screen.getByLabelText("Buscar ubicaciones"), { target: { value: "avila" } });
   expect(screen.getByText("Casa familiar")).toBeVisible();
-  change("Filtrar por tipo", "HOTEL");
+  fireEvent.change(screen.getByLabelText("Filtrar por tipo"), { target: { value: "HOTEL" } });
   expect(screen.getByText("No hay coincidencias.")).toBeVisible();
 });

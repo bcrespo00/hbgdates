@@ -1,7 +1,9 @@
 import { IonText, IonListHeader } from "@ionic/react";
 import { useEffect, useState } from "react";
-import Catalog, { normalize, useCatalog } from "../components/Catalog";
-import EditorModal, { useFields } from "../components/Editor";
+import Catalog from "../components/Catalog";
+import { normalize, useCatalog } from "../components/useCatalog";
+import EditorModal from "../components/Editor";
+import { useFields } from "../components/useFields";
 import { ApiError, apiFetch } from "../services/api";
 
 
@@ -102,7 +104,7 @@ export default function Customers() {
       if (current) { setCustomers(data); setStatus("ready"); }
     }).catch(() => { if (current) setStatus("error"); });
     return () => { current = false; };
-  }, [archived, revision]);
+  }, [archived, revision, setStatus]);
 
   const visible = customers.filter(item =>
     normalize([item.name, item.surname, item.email, item.phone_number].join(" ")).includes(normalize(query.trim()))

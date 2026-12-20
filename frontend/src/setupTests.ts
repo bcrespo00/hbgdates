@@ -13,11 +13,29 @@ window.matchMedia = window.matchMedia || function() {
   };
 };
 
-// jsdom does not present Ionic overlays. Mount their children for unit tests.
+// jsdom does not hydrate Ionic web components. Cypress exercises the actual controls.
 import { createElement, type ReactNode } from "react";
 import { vi } from "vitest";
 
-vi.mock("@ionic/react", async importOriginal => ({
-  ...await importOriginal<typeof import("@ionic/react")>(),
-  IonModal: ({ children }: { children: ReactNode }) => createElement("div", { role: "dialog" }, children),
-}));
+vi.mock("@ionic/react", async importOriginal => {
+  type Props = {
+    label?: string; "aria-label"?: string; value?: string; type?: string; children?: ReactNode;
+    onIonInput?: (event: { detail: { value: string } }) => void;
+    onIonChange?: (event: { detail: { value: string } }) => void;
+  };
+  function input(p: Props) {
+    return createElement("input", {
+      "aria-label": p.label ?? p["aria-label"], type: p.type, value: p.value,
+      onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
+        (p.onIonInput ?? p.onIonChange)?.({ detail: { value: event.target.value } }),
+    });
+  }
+  return {
+    ...await importOriginal<typeof import("@ionic/react")>(),
+    IonModal: ({ children }: Props) => createElement("div", { role: "dialog" }, children),
+    IonInput: (props: Props) => createElement("div", {}, input(props), props.children),
+    IonSearchbar: input,
+    IonSelect: input,
+    IonSegment: input,
+  };
+});

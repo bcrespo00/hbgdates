@@ -1,7 +1,9 @@
 import { IonText, IonSelect, IonSelectOption } from "@ionic/react";
 import { useEffect, useState } from "react";
-import Catalog, { normalize, useCatalog } from "../components/Catalog";
-import EditorModal, { useFields } from "../components/Editor";
+import Catalog from "../components/Catalog";
+import { normalize, useCatalog } from "../components/useCatalog";
+import EditorModal from "../components/Editor";
+import { useFields } from "../components/useFields";
 import { ApiError, apiFetch } from "../services/api";
 
 
@@ -91,7 +93,7 @@ export default function Locations() {
       if (current) { setPlaces(data); setStatus("ready"); }
     }).catch(() => { if (current) setStatus("error"); });
     return () => { current = false; };
-  }, [archived, revision]);
+  }, [archived, revision, setStatus]);
 
   const visible = places.filter(item =>
     (!type || type === item.kind) &&

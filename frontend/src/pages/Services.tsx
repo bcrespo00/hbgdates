@@ -1,7 +1,9 @@
 import { IonText } from "@ionic/react";
 import { useEffect, useState } from "react";
-import Catalog, { normalize, useCatalog } from "../components/Catalog";
-import EditorModal, { useFields } from "../components/Editor";
+import Catalog from "../components/Catalog";
+import { normalize, useCatalog } from "../components/useCatalog";
+import EditorModal from "../components/Editor";
+import { useFields } from "../components/useFields";
 import type { Service } from "../models/Service";
 import { ApiError } from "../services/api";
 import { deleteService, getServices, restoreService, saveService } from "../services/serviceServices";
@@ -26,8 +28,7 @@ function Editor({ action, close, done }: {
 
   async function submit() {
     if (busy) return;
-    const field = (key: string) => String(values[key] ?? "").trim();
-    const name = field("name") || (values.name === undefined ? item?.name ?? "" : "");
+    const name = String(values.name ?? item?.name ?? "").trim();
     if (kind !== "delete" && !name) return setError("Indica el nombre del servicio.");
     const price = String(values.price ?? item?.default_price ?? "").trim().replace(",", ".");
     const deposit = String(values.deposit ?? item?.default_deposit ?? "").trim().replace(",", ".") || "0";
@@ -94,7 +95,7 @@ export default function Services() {
       if (current) { setServices(data); setStatus("ready"); }
     }).catch(() => { if (current) setStatus("error"); });
     return () => { current = false; };
-  }, [trash, revision]);
+  }, [trash, revision, setStatus]);
 
   const visible = services.filter(item =>
     (filter !== "Activos" || item.is_active) && (filter !== "Inactivos" || !item.is_active) &&

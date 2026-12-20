@@ -1,4 +1,3 @@
-import { change } from "../ionicTest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import Customers from "./Customers";
@@ -15,9 +14,9 @@ test("la piel se guarda sin filtrar el listado ni asociar ubicaciones", async ()
   expect(screen.queryByLabelText(/Filtrar por tipo de piel/)).toBeNull();
   fireEvent.click(screen.getByText("Añadir clienta"));
   expect(screen.queryByText(/ubicaci/i)).toBeNull();
-  change("Nombre", "Ana");
-  change("Apellidos", "Gil");
-  change("Tipo de piel", "DRY");
+  fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "Ana" } });
+  fireEvent.change(screen.getByLabelText("Apellidos"), { target: { value: "Gil" } });
+  fireEvent.change(screen.getByLabelText("Tipo de piel"), { target: { value: "DRY" } });
   fireEvent.click(screen.getByText("Guardar"));
   await waitFor(() => expect(apiFetch).toHaveBeenCalledWith("/customers/", expect.anything()));
   const request = vi.mocked(apiFetch).mock.calls.find(([url]) => url === "/customers/");

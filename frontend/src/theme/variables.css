@@ -1,0 +1,61 @@
+/* For information on how to create your own theme, please refer to:
+http://ionicframework.com/docs/theming/ */
+
+
+:root {
+  --ion-color-primary: #d083e7;
+  --ion-color-secondary:#997d00;
+  --ion-background-color: #ffffff;
+  --ion-text-color: #000000;
+}
+
+.pointer{
+  cursor: pointer !important;
+}
+
+.t-align-center {
+  text-align: center;
+}
+
+ion-menu{
+  --width: 15% !important;
+  flex: 0 0 15% !important;
+}
+
+.icon-menu{
+  margin-bottom: 5px;
+  color: var(--ion-color-secondary);
+}
+
+.m-l-15{
+  margin-left: 15px;
+}
+
+.p-l-0{
+  --padding-start: 0;
+}
+
+.add-service-modal {
+  --width: 450px;
+  --height: auto;
+  --max-height: 90%;
+  --border-radius: 16px;
+}
+.modal-border {
+  --border-radius: 16px;
+  --border-width: 2px;
+  --border-style: solid;
+  --border-color: var(--ion-color-primary);
+}
+
+.app-input{
+  --border-color: var(--ion-color-primary) !important;
+  --border-width: 2px;
+}
+
+ion-card{
+  border-radius: 4px;
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--ion-color-primary);
+}

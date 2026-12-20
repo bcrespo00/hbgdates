@@ -1,0 +1,10 @@
+.login-container {
+  min-height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.p-b-12{
+  padding-bottom: 12px !important;
+}

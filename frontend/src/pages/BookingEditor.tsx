@@ -19,7 +19,7 @@ function options(items: Option[], id?: number | null, label?: string) {
   const all = id && !items.some(i => i.id === id) ? [{ id, name: label + " (archivado)" }, ...items] : items;
   return all.map(o => <IonSelectOption key={o.id} value={o.id}>{o.name}</IonSelectOption>);
 }
-const select = { fill: "outline", labelPlacement: "stacked", cancelText: "Cancelar", okText: "Aceptar", className: "ion-margin-top" } as const;
+const select = { fill: "outline", labelPlacement: "stacked", className: "ion-margin-top" } as const;
 
 function numberField(label: string, value: number | null, update: (value: number | null) => void, duration = false) {
   return <IonInput label={label} fill="outline" className="ion-margin-top" labelPlacement="stacked"
@@ -31,7 +31,7 @@ function numberField(label: string, value: number | null, update: (value: number
 }
 function discount(item: Discount, update: (patch: Partial<Discount>) => void) {
   return <>
-    <IonSelect {...select} label="Tipo de descuento" value={item.discount_type}
+    <IonSelect interface="popover" {...select} label="Tipo de descuento" value={item.discount_type}
       onIonChange={e => update({discount_type: e.detail.value})}>
       <IonSelectOption value="FIXED">Importe fijo</IonSelectOption>
       <IonSelectOption value="PERCENT">Porcentaje</IonSelectOption>
@@ -69,9 +69,9 @@ function Schedule({slot, change}: {slot: Slot; change: (data: Partial<Slot>) => 
           {new Date(slot.appointment_date).toLocaleDateString("es-ES", {weekday:"short", day:"numeric", month:"short", year:"numeric"})}
         </IonButton>
       </IonCol>
-      <IonCol><IonSelect {...select} interface="popover" label="Hora" value={hour}
+      <IonCol><IonSelect interface="popover" {...select} label="Hora" value={hour}
         onIonChange={e => schedule(day, e.detail.value, minute)}>{numbers(24,1)}</IonSelect></IonCol>
-      <IonCol><IonSelect {...select} interface="popover" label="Minutos" value={minute}
+      <IonCol><IonSelect interface="popover" {...select} label="Minutos" value={minute}
         onIonChange={e => schedule(day, hour, e.detail.value)}>{numbers(4,15)}</IonSelect></IonCol>
     </IonRow>
     {open && <IonDatetime presentation="date" locale="es-ES" firstDayOfWeek={1} max={calendarMax}
@@ -108,17 +108,17 @@ export default function BookingEditor({initial, rows, catalogs, close, save, bus
     <Editor title={row.id ? "Reserva #" + row.id : "Nueva reserva"} close={close} submit={() => save(row)}
       confirm="Guardar" busy={busy} error={error}
       summary={<IonItem lines="none" color="light"><IonLabel className="ion-text-wrap">
-        {amounts.pending ? "Total provisional" : "Total"} · {euro(amounts.total)} · Señal {euro(amounts.deposit)}
+        Total · {euro(amounts.total)} · Señal {euro(amounts.deposit)}
       </IonLabel></IonItem>}>
       <IonRow>
         <IonCol size="12" sizeSm="6">
-          <IonSelect {...select} label="Responsable" placeholder="Elegir clienta" value={row.customer} onIonChange={e => owner(e.detail.value)}>
+          <IonSelect interface="popover" {...select} label="Responsable" placeholder="Elegir clienta" value={row.customer} onIonChange={e => owner(e.detail.value)}>
             {options(customers, row.customer, row.customer_name)}
           </IonSelect>
           <IonButton fill="clear" size="small" onClick={() => setPicker("owner")}>Nueva clienta</IonButton>
         </IonCol>
         <IonCol size="12" sizeSm="6">
-          <IonSelect {...select} label="Ubicación" value={row.place ?? 0} onIonChange={e => patch({place: e.detail.value || null})}>
+          <IonSelect interface="popover" {...select} label="Ubicación" value={row.place ?? 0} onIonChange={e => patch({place: e.detail.value || null})}>
             <IonSelectOption value={0}>Por definir</IonSelectOption>
             {options(places, row.place, row.place_name)}
           </IonSelect>
@@ -137,7 +137,7 @@ export default function BookingEditor({initial, rows, catalogs, close, save, bus
             {customers.find(c => c.id === g.customer)?.name || "Participante " + (i + 1)}
           </IonListHeader>}
           {(i > 0 || different) && <>
-            <IonSelect {...select} label="Clienta" value={g.customer} onIonChange={e => participant(i, e.detail.value)}>
+            <IonSelect interface="popover" {...select} label="Clienta" value={g.customer} onIonChange={e => participant(i, e.detail.value)}>
               {options(customers, g.customer, g.customer_name)}
             </IonSelect>
             <IonButton fill="clear" onClick={() => setPicker(i)}>Nueva clienta</IonButton>
@@ -151,7 +151,7 @@ export default function BookingEditor({initial, rows, catalogs, close, save, bus
             return <IonItemGroup key={key}>
               {g.appointments.length > 1 && <IonListHeader>Cita {j + 1}</IonListHeader>}
               {s.id && <IonItem lines="none">{states[s.status]}</IonItem>}
-              <IonSelect {...select} label="Servicio" value={s.service} onIonChange={e => {
+              <IonSelect interface="popover" {...select} label="Servicio" value={s.service} onIonChange={e => {
                 const service = catalogs.services.find(v => v.id === e.detail.value);
                 if (service) change({ service: service.id, service_name: service.name,
                   price: service.default_price === null ? null : Number(service.default_price),
@@ -164,7 +164,7 @@ export default function BookingEditor({initial, rows, catalogs, close, save, bus
               </IonRow>
               <More label={s.discount_value ? "Descuento aplicado · Prueba y notas" : "Descuento, prueba y notas"}>
               {discount(s, change)}
-              <IonSelect {...select} label="Prueba o cita definitiva vinculada" value={s.related_appointment ?? 0}
+              <IonSelect interface="popover" {...select} label="Prueba o cita definitiva vinculada" value={s.related_appointment ?? 0}
                 onIonChange={e => change({related_appointment: e.detail.value || null})}>
                 <IonSelectOption value={0}>Sin vincular</IonSelectOption>
                 {links.map(a => <IonSelectOption key={a.id} value={a.id}>{a.service_name} · {local(a.appointment_date).replace("T", " ")}</IonSelectOption>)}

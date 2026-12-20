@@ -104,8 +104,7 @@ export default function Locations() {
     items={visible} archived={archived} empty={query || type ? "No hay coincidencias." : archived ? "No hay ubicaciones archivadas." : "Añade tu primera ubicación."}
     create={() => setAction({ kind: "new" })} edit={item => setAction({ kind: "edit", item })}
     archive={item => setAction({ kind: "delete", item })} restore={item => setAction({ kind: "restore", item })}
-    extra={<IonSelect fill="outline" aria-label="Filtrar por tipo" value={type} onIonChange={e => setType(e.detail.value)}
-      cancelText="Cancelar" okText="Aceptar">
+    extra={<IonSelect interface="popover" fill="outline" aria-label="Filtrar por tipo" value={type} onIonChange={e => setType(e.detail.value)}>
       <IonSelectOption value="">Todos los tipos</IonSelectOption>
       {Object.entries(kinds).map(([key, label]) => <IonSelectOption key={key} value={key}>{label}</IonSelectOption>)}
     </IonSelect>}

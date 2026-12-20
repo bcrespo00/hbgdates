@@ -129,6 +129,77 @@ class Reservation(DiscountedBooking):
     other_details = models.TextField(blank=True, default="")
 
 
+class PaymentMovement(BookingBase):
+    class Kind(models.TextChoices):
+        DEPOSIT = "DEPOSIT", "Señal"
+        PAYMENT = "PAYMENT", "Cobro"
+        REFUND = "REFUND", "Devolución"
+
+    class Method(models.TextChoices):
+        CASH = "CASH", "Efectivo"
+        BIZUM = "BIZUM", "Bizum"
+        TRANSFER = "TRANSFER", "Transferencia"
+        CARD = "CARD", "Tarjeta"
+        OTHER = "OTHER", "Otro"
+
+    reservation = models.ForeignKey(Reservation, related_name="movements", on_delete=models.PROTECT)
+    request_id = models.UUIDField()
+    kind = models.CharField(max_length=8, choices=Kind.choices)
+    method = models.CharField(max_length=8, choices=Method.choices)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    date = models.DateField()
+    note = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        ordering = ["-date", "-pk"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name="positive_payment_amount"),
+            models.UniqueConstraint(fields=["reservation", "request_id"], name="unique_booking_movement"),
+        ]
+
+
+class Distribution(BookingBase):
+    class Destination(models.TextChoices):
+        PERSONAL = "PERSONAL", "Cuenta personal"
+        HOME = "HOME", "Hogar"
+        FUND = "FUND", "Fondo del negocio"
+        RELEASE = "RELEASE", "Liberación del fondo"
+
+    request_id = models.UUIDField(unique=True)
+    destination = models.CharField(max_length=8, choices=Destination.choices)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    note = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        ordering = ["-pk"]
+        constraints = [models.CheckConstraint(condition=models.Q(amount__gt=0), name="positive_distribution")]
+
+
+class MaterialMovement(BookingBase):
+    class Kind(models.TextChoices):
+        INCOME = "INCOME", "Ingreso"
+        EXPENSE = "EXPENSE", "Gasto"
+
+    class Reason(models.TextChoices):
+        RESTOCK = "RESTOCK", "Reposición"
+        WEAR = "WEAR", "Desgaste"
+
+    request_id = models.UUIDField(unique=True)
+    date = models.DateField(db_index=True)
+    kind = models.CharField(max_length=8, choices=Kind.choices)
+    reason = models.CharField(max_length=8, choices=Reason.choices)
+    description = models.CharField(max_length=180)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    method = models.CharField(max_length=8, choices=PaymentMovement.Method.choices)
+    note = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        ordering = ["-date", "-pk"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name="positive_material_amount"),
+        ]
+
+
 class ReservationParticipant(BookingBase):
     reservation = models.ForeignKey(Reservation, related_name="participants", on_delete=models.PROTECT)
     customer = models.ForeignKey(Customer, on_delete=models.PROTECT, null=True)

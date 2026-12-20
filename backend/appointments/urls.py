@@ -2,6 +2,9 @@ from django.urls import path
 from rest_framework.routers import SimpleRouter
 from .reservations import ReservationViewSet
 from .customers import CustomerViewSet
+from .finances import FinancesView
+from .materials import MaterialsView
+from .distributions import DistributionView
 
 from .views import ServiceArchiveView, ServicesListView
 from .places import PlaceList, PlaceDetail, PlaceRestore
@@ -10,6 +13,9 @@ router = SimpleRouter()
 router.register("reservations", ReservationViewSet, basename="reservation")
 router.register("customers", CustomerViewSet, basename="customer")
 urlpatterns = router.urls + [
+    path("dashboard/finances/distributions/", DistributionView.as_view()),
+    path("dashboard/finances/", FinancesView.as_view(), name="dashboard-finances"),
+    path("dashboard/finances/materials/", MaterialsView.as_view(), name="dashboard-materials"),
     path("places/", PlaceList.as_view()),
     path("places/<int:pk>/", PlaceDetail.as_view()),
     path("places/<int:pk>/restore/", PlaceRestore.as_view()),

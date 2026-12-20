@@ -7,7 +7,7 @@ import { login } from "../services/authService";
 import type { LoginRequest } from "../models/Auth";
 import Login from "../pages/Login";
 
-const routes = ["/appointments", "/locations", "/services", "/customers"];
+const routes = ["/appointments", "/locations", "/services", "/customers", "/dashboard/finances"];
 
 export default function AuthProvider({children}: {children: ReactNode}) {
   const location = useLocation();

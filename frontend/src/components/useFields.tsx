@@ -16,7 +16,7 @@ export function useFields(readOnly = false) {
     const props = { name, label, value, disabled: readOnly, required: config.required,
       fill: "outline" as const, labelPlacement: "stacked" as const, className: "ion-margin-top" };
     if (config.choices) return (
-      <IonSelect {...props} placeholder="Selecciona una opción" cancelText="Cancelar" okText="Aceptar"
+      <IonSelect interface="popover" {...props} placeholder="Selecciona una opción"
         onIonChange={e => change(name, e.detail.value)}>
         {Object.entries(config.choices).map(([key, text]) =>
           <IonSelectOption key={key} value={key}>{text}</IonSelectOption>)}

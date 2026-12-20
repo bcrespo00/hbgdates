@@ -13,6 +13,48 @@ function assertSelected(label: string) {
 }
 
 describe("Navegación HBGDates", () => {
+  it("abre Finanzas desde el panel y consulta el neto del mes", () => {
+    cy.viewport(1280, 850);
+    cy.intercept("GET", "**/api/reservations/", []);
+    cy.intercept("GET", "**/api/dashboard/finances/*", {
+      totals: {deposits:30, payments:90, refunds:10, net:110},
+      page:1,pages:1,count:1,materials:{income:0,expense:0},
+      distribution:{personal:20,home:30,fund:40,release:10},
+      balances:{services:[],due:50,deposit_due:0,credit:0,forecast:80,provisional:0},
+      trend:[{month:"2026-02",net:0},{month:"2026-03",net:110}],
+      methods:[{method:"Bizum", net:110}],
+      recent:[{id:1, customer:"Ana Gil", date:"2026-03-10", reservation:5, method:"Bizum", kind:"Señal", amount:30}],
+    });
+    cy.visit("/appointments", { onBeforeLoad: win => win.localStorage.setItem("access_token", "demo") });
+    cy.contains("ion-menu ion-item", "Panel de control").click();
+    cy.contains("ion-menu ion-item", "Finanzas").click();
+    cy.location("pathname").should("eq", "/dashboard/finances");
+    assertSelected("Finanzas");
+    cy.contains("ion-card","Cobrado neto").should("contain","110");
+    cy.contains("ion-card","Cuenta personal").should("contain","20");
+    cy.contains("ion-item","Variación del disponible").should("contain","30");
+    cy.contains("ion-item","Reserva #5").then(el=>el[0].scrollIntoView({block:"center"}));
+    cy.contains("ion-item","Reserva #5").should("be.visible");
+    cy.intercept("POST","**/api/dashboard/finances/materials/",{statusCode:201,body:{}}).as("material");
+    cy.contains("ion-segment-button","Materiales").click();
+    cy.contains("ion-button","Añadir movimiento").click();
+    cy.get("ion-modal ion-input input").first().type("Brochas");
+    cy.get("ion-modal ion-input input").eq(1).type("12,50");
+    cy.contains("ion-modal ion-button","Guardar gasto").click();
+    cy.wait("@material").its("request.body").should("include",{amount:"12.50",kind:"EXPENSE",reason:"RESTOCK"});
+    cy.intercept("GET","**/api/dashboard/finances/distributions/*",{
+      page:1,pages:1,result:100,business:50,fund:40,available:10,home:30,personal:20,history:[],
+    });
+    cy.intercept("POST","**/api/dashboard/finances/distributions/",{statusCode:201,body:{}}).as("share");
+    cy.contains("ion-segment-button","Reparto").click();
+    cy.contains("ion-button","Registrar reparto").click();
+    cy.get("ion-modal ion-input input").type("11");
+    cy.contains("ion-modal ion-button","Guardar reparto").click();
+    cy.contains("ion-modal","saldo disponible").should("exist");
+    cy.get("ion-modal ion-input input").clear().type("10");
+    cy.contains("ion-modal ion-button","Guardar reparto").click();
+    cy.wait("@share").its("request.body").should("include",{amount:"10",destination:"PERSONAL"});
+  });
   it("permite recorrer el panel, crear un servicio y volver al login", () => {
     cy.viewport(1280, 800);
     cy.intercept("POST", "**/api/token/", { access: "demo", refresh: "demo" }).as("login");
@@ -39,8 +81,7 @@ describe("Navegación HBGDates", () => {
     cy.contains("ion-button", "Añadir clienta").click();
     cy.get("ion-modal ion-select").should("have.length", 2);
     cy.get("ion-modal ion-select").last().click();
-    cy.contains("ion-alert button", "Seca").click();
-    cy.contains("ion-alert button", "Aceptar").click();
+    cy.contains("ion-popover ion-item", "Seca").click();
     cy.get("ion-modal ion-select").last().should("have.prop", "value", "DRY");
     cy.contains("ion-modal ion-button", "Cancelar").click();
     cy.contains("ion-item", "Ubicaciones").click();
@@ -65,8 +106,7 @@ describe("Navegación HBGDates", () => {
     cy.get("ion-searchbar input").type("avila");
     cy.contains("ion-card-title", "Hotel Centro").should("not.exist");
     cy.get("ion-select").click();
-    cy.contains("ion-alert button", "Hotel o alojamiento").click();
-    cy.contains("ion-alert button", "Aceptar").click();
+    cy.contains("ion-popover ion-item", "Hotel o alojamiento").click();
     cy.contains("No hay coincidencias.").should("be.visible");
     cy.contains("ion-segment-button", "Archivadas").click();
     cy.contains("ion-button", "Añadir ubicación").should("not.exist");
@@ -94,8 +134,7 @@ for (const width of [375, 1280]) {
     cy.get("ion-modal").should("have.length", 1);
     for (const [index, label] of [[0,"Ana Gil"], [2,"Novia"]] as const) {
       cy.get("ion-modal ion-select").eq(index).click();
-      cy.contains("ion-alert button", label).click();
-      cy.contains("ion-alert button", "Aceptar").click();
+      cy.contains("ion-popover ion-item", label).click();
     }
     const now = new Date();
     const next = new Date(now.getFullYear(), now.getMonth() + 1, 15);
@@ -107,7 +146,7 @@ for (const width of [375, 1280]) {
     cy.get("ion-modal ion-select").eq(4).click();
     cy.contains("ion-popover ion-item", "30").click();
     cy.contains("ion-modal ion-item", "Horario").should("contain", ":30");
-    cy.contains("ion-modal ion-item", "Total provisional").should("contain", "120");
+    cy.contains("ion-modal ion-item", "Total ·").should("contain", "120");
     cy.contains("ion-modal ion-button", "Guardar").click();
     cy.wait("@saveReservation").its("request.body.participants.0.appointments.0").then(slot => {
       expect(slot).to.include({ service:2, estimated_duration:60, price:120 });
@@ -120,6 +159,78 @@ for (const width of [375, 1280]) {
     cy.contains("ion-card", "Reserva #3").should("be.visible");
   });
 }
+
+it("limita el importe, bloquea cobros saldados y ofrece devolver un saldo a favor", () => {
+  const row = { id:8, customer_name:"Ana", status:"CONFIRMED", total:100, deposit_amount:30,
+    participants:[{customer_name:"Ana", appointments:[{id:2, service_name:"Novia", status:"CONFIRMED",
+      appointment_date:new Date(2039,0,3,9).toISOString(), estimated_duration:60, price:100}]}],
+    payments:{paid:70, due:30, deposit_due:0, state:"PARTIAL", retained:0, credit:0} };
+  cy.intercept("GET","**/api/reservations/",[row]);
+  cy.intercept("GET","**/api/reservations/8/payments/", req => req.reply({reservation:row, history:[]}));
+  cy.visit("/appointments", { onBeforeLoad: win => win.localStorage.setItem("access_token","demo") });
+  cy.contains("ion-button","Gestionar pagos").click();
+  cy.get("ion-modal ion-input input").type("30,01");
+  cy.contains("ion-modal ion-button","Registrar cobro").should("have.prop","disabled",true);
+  cy.contains("ion-modal","supera el saldo pendiente");
+  cy.contains("ion-modal ion-button","Cerrar").click().then(() => {
+    row.payments = {...row.payments, paid:100, due:0, state:"PAID"};
+  });
+  cy.get("ion-modal").should("not.exist");
+  cy.contains("ion-button","Gestionar pagos").click();
+  cy.contains("ion-modal","No hay saldo pendiente");
+  cy.get("ion-modal ion-input").should("not.exist");
+  cy.contains("ion-modal ion-button","Cerrar").click().then(() => {
+    row.total = 90;
+    row.payments = {...row.payments, credit:10, state:"CREDIT"};
+  });
+  cy.get("ion-modal").should("not.exist");
+  cy.contains("ion-button","Gestionar pagos").click();
+  cy.contains("ion-modal ion-button","Usar 10").click();
+  cy.get("ion-modal ion-input input").should("have.value","10,00");
+  cy.contains("ion-modal ion-button","Registrar devolución").should("exist");
+});
+
+it("mantiene la señal al cancelar y solo registra una devolución manual", () => {
+  cy.viewport(375, 850);
+  const slot = { id:1, appointment_date:new Date(2039,0,3,9).toISOString(),
+    service:1, service_name:"Novia", price:100, status:"CONFIRMED", estimated_duration:60 };
+  const row = { id:7, customer:1, customer_name:"Ana", status:"CONFIRMED", deposit_amount:30, total:100,
+    participants:[{customer:1, customer_name:"Ana", appointments:[slot]}],
+    payments:{state:"DEPOSIT_DUE", paid:0, due:100, credit:0, retained:0, deposit_due:30} };
+  const history: object[] = [];
+  cy.intercept("GET", "**/api/reservations/", [row]);
+  cy.intercept("GET", "**/api/reservations/7/payments/", req => req.reply({reservation:row, history}));
+  cy.intercept("POST", "**/api/reservations/7/payments/", req => {
+    history.unshift({...req.body, id:history.length+1, amount:Number(req.body.amount)});
+    row.payments = history.length === 1 ?
+      {...row.payments, paid:30, due:70, deposit_due:0, state:"PARTIAL"} :
+      {...row.payments, paid:20, retained:20};
+    req.reply({reservation:row, history});
+  }).as("movement");
+  cy.intercept("PUT", "**/api/reservations/7/", req => {
+    row.status = slot.status = "CANCELLED";
+    row.total = 0;
+    row.payments = {...row.payments, due:0, retained:30, state:"RETAINED"};
+    req.reply(row);
+  });
+  cy.visit("/appointments", { onBeforeLoad: win => win.localStorage.setItem("access_token", "demo") });
+  cy.contains("ion-badge","Señal pendiente").should("be.visible");
+  cy.contains("ion-button","Gestionar pagos").click();
+  cy.get("ion-modal ion-input input").type("30");
+  cy.contains("ion-modal ion-button","Registrar señal").click();
+  cy.wait("@movement").its("request.body.kind").should("eq","DEPOSIT");
+  cy.get("ion-modal").should("not.exist");
+  cy.contains("ion-card ion-button","Cancelar").click();
+  cy.contains("ion-alert button","Continuar").click();
+  cy.contains("ion-card ion-badge","Señal retenida").should("contain","30");
+  cy.get("@movement.all").should("have.length",1);
+  cy.contains("ion-button","Gestionar pagos").click();
+  cy.get("ion-modal ion-input input").type("10");
+  cy.contains("ion-modal ion-button","Registrar devolución").click();
+  cy.wait("@movement").its("request.body.kind").should("eq","REFUND");
+  cy.get("ion-modal").should("not.exist");
+  cy.contains("ion-card ion-badge","Señal retenida").should("contain","20");
+});
 
 it("agrupa las tarjetas por reserva y mantiene las citas individuales visibles", () => {
   cy.viewport(375, 850);
@@ -140,9 +251,11 @@ it("agrupa las tarjetas por reserva y mantiene las citas individuales visibles",
   cy.contains("ion-card", "Servicio 1").should("not.be.visible");
   cy.get("@group").then(header => header[0].scrollIntoView({block:"center"}));
   cy.get("@group").click();
-  cy.contains("ion-card", "Servicio 1").should("be.visible");
-  cy.contains("ion-card", "Servicio 2").should("be.visible");
   cy.get("@group").parent().should("have.class", "accordion-expanded");
+  for (const service of ["Servicio 1", "Servicio 2"]) {
+    cy.contains("ion-card", service).then(card => card[0].scrollIntoView({block:"center"}));
+    cy.contains("ion-card", service).should("be.visible");
+  }
   cy.contains("ion-button", "Confirmar grupo").then(button => button[0].scrollIntoView({block:"center"}));
   cy.contains("ion-button", "Confirmar grupo").should("be.visible");
   cy.get("@group").then(header => header[0].scrollIntoView({block:"center"}));

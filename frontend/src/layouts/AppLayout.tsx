@@ -1,8 +1,9 @@
 import {
-  IonHeader, IonToolbar,
+  IonAccordion, IonAccordionGroup, IonHeader, IonToolbar,
   IonList, IonItem, IonIcon, IonLabel, IonContent, IonMenu, IonMenuToggle, IonRouterOutlet, IonSplitPane,
 } from "@ionic/react";
-import { calendarOutline, locationOutline, flowerOutline, peopleOutline } from "ionicons/icons";
+import { calendarOutline, locationOutline, flowerOutline, peopleOutline, gridOutline, walletOutline } from "ionicons/icons";
+import Finances from "../pages/Finances";
 import Customers from "../pages/Customers";
 import { useLocation, Route } from "react-router-dom";
 import Brand from "../components/Brand";
@@ -17,6 +18,7 @@ const sections = [
   { path: "/services", label: "Servicios", icon: flowerOutline, page: Services },
   { path: "/locations", label: "Ubicaciones", icon: locationOutline, page: Locations },
 ];
+const financePath = "/dashboard/finances";
 
 export default function AppLayout() {
   const { pathname } = useLocation();
@@ -38,10 +40,24 @@ export default function AppLayout() {
                 </IonItem>
               </IonMenuToggle>
             ))}
+            <IonAccordionGroup value={pathname === financePath ? "dashboard" : undefined}>
+              <IonAccordion value="dashboard">
+                <IonItem slot="header" lines="none">
+                  <IonIcon slot="start" icon={gridOutline}/><IonLabel>Panel de control</IonLabel>
+                </IonItem>
+                <IonMenuToggle slot="content" autoHide={false}>
+                  <IonItem routerLink={financePath} routerDirection="root" detail={false}
+                    className="ion-margin-start" aria-current={pathname === financePath ? "page" : "false"}>
+                    <IonIcon slot="start" icon={walletOutline}/><IonLabel>Finanzas</IonLabel>
+                  </IonItem>
+                </IonMenuToggle>
+              </IonAccordion>
+            </IonAccordionGroup>
           </IonList>
         </IonContent>
       </IonMenu>
       <IonRouterOutlet id="main-content">
+        <Route path={financePath} element={<Finances/>}/>
         {sections.map(({ path, page: Page }) => <Route key={path} path={path} element={<Page />} />)}
       </IonRouterOutlet>
     </IonSplitPane>

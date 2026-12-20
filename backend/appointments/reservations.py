@@ -5,11 +5,13 @@ from django.db import transaction
 from django.db.models import F, Prefetch
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from .models import Appointment, Customer, Place, Reservation, ReservationParticipant, Service
+from .models import Appointment, Customer, PaymentMovement, Place, Reservation, ReservationParticipant, Service
+from .payments import MovementSerializer, collect_completed, payment_summary, register_movement
 
 
 class Conflict(APIException):
@@ -98,13 +100,15 @@ def summary(booking):
     state = next(iter(states)) if len(states) == 1 else (
         "PARTIAL_CANCELLED" if "CANCELLED" in states else
         "PARTIAL_CONFIRMED" if "CONFIRMED" in states else "MIXED")
+    total = net(booking, subtotal) + travel
     return dict(id=booking.pk, version=booking.version, customer=booking.customer_id,
                 customer_name=full_name(booking.customer), place=booking.place_id,
                 place_name=booking.place.name if booking.place else "", status=state,
                 discount_type=booking.discount_type, discount_value=booking.discount_value,
                 deposit_amount=booking.deposit_amount, deposit_manual=booking.deposit_manual,
                 participants=groups, other_details=booking.other_details,
-                total=net(booking, subtotal) + travel, pending=pending)
+                total=total, pending=pending,
+                payments=payment_summary(booking, total, pending, state))
 
 
 def full_name(customer):
@@ -115,7 +119,8 @@ def bookings():
     guests = ReservationParticipant.objects.filter(is_deleted=False).select_related("customer").prefetch_related(
         Prefetch("appointments", queryset=Appointment.objects.filter(is_deleted=False).select_related("service").order_by("appointment_date")))
     return Reservation.objects.filter(is_deleted=False).select_related("customer", "place").prefetch_related(
-        Prefetch("participants", queryset=guests))
+        Prefetch("participants", queryset=guests),
+        Prefetch("movements", queryset=PaymentMovement.objects.filter(is_deleted=False)))
 
 
 def save(row, data, actor):
@@ -178,6 +183,21 @@ def check_overlap(changed):
 class ReservationViewSet(viewsets.ViewSet):
     permission_classes = [IsAuthenticated]
 
+    @action(detail=True, methods=["get", "post"])
+    @transaction.atomic
+    def payments(self, request, pk=None):
+        created = False
+        if request.method == "POST":
+            parent = get_object_or_404(Reservation.objects.select_for_update(), pk=pk, is_deleted=False)
+            # Recalculate after locking: another device may have paid or edited the booking.
+            due = summary(bookings().get(pk=parent.pk))["payments"]["due"]
+            created = register_movement(parent, request, due)
+        booking = get_object_or_404(bookings(), pk=pk)
+        return Response({
+            "reservation": summary(booking),
+            "history": MovementSerializer(booking.movements.all(), many=True).data,
+        }, status=201 if created else 200)
+
     def list(self, request):
         rows = bookings()
         if "customer" in request.query_params:
@@ -210,6 +230,7 @@ class ReservationViewSet(viewsets.ViewSet):
         save(booking, data, actor)
         existing = {s.pk: s for s in Appointment.objects.filter(participant__reservation=booking, is_deleted=False)}
         seen, changed = set(), []
+        completing = False
         deposit = Decimal(0)
         for group in groups:
             customer = group["customer"]
@@ -228,6 +249,8 @@ class ReservationViewSet(viewsets.ViewSet):
                     raise ValidationError("La cita no pertenece a esta reserva o está repetida.")
                 before = (slot.appointment_date, slot.estimated_duration, slot.status)
                 save_slot(slot, row, guest, actor, place_changed)
+                if before[2] != "COMPLETED" and slot.status == "COMPLETED":
+                    completing = True
                 if slot.status != "CANCELLED":
                     deposit += slot.suggested_deposit
                     if before != (slot.appointment_date, slot.estimated_duration, slot.status):
@@ -250,4 +273,10 @@ class ReservationViewSet(viewsets.ViewSet):
         if not booking.deposit_manual:
             booking.deposit_amount = deposit
             booking.save(update_fields=["deposit_amount"])
-        return Response(summary(bookings().get(pk=booking.pk)), status=200 if pk else 201)
+        result = summary(bookings().get(pk=booking.pk))
+        if completing:
+            collected = collect_completed(booking, result, actor)
+            if collected:
+                result = summary(bookings().get(pk=booking.pk))
+                result["collected"] = collected
+        return Response(result, status=200 if pk else 201)

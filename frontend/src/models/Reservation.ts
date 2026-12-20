@@ -14,11 +14,16 @@ export type Slot = Discount & {
 export type Guest = {
   customer: number; customer_name: string; travel_cost: number | null; appointments: Slot[];
 };
+export type PaymentSummary = {
+  state: "UNPAID" | "DEPOSIT_DUE" | "PARTIAL" | "PAID" | "CREDIT" | "PROVISIONAL" | "RETAINED" | "CANCELLED";
+  retained: number;
+  paid: number; due: number; credit: number; deposit_due: number;
+};
 export type Reservation = Discount & {
   id?: number; version?: number; customer: number; customer_name: string;
   place: number | null; place_name: string; deposit_amount: number; deposit_manual: boolean;
   status?: keyof typeof groupStates; other_details: string; participants: Guest[];
-  total?: number; pending?: boolean;
+  total?: number; pending?: boolean; payments?: PaymentSummary;
 };
 export const euro = (value: number | null) => value === null ? "Por valorar" :
   value.toLocaleString("es-ES", {style: "currency", currency: "EUR"});

@@ -1,20 +1,30 @@
 describe("Navegación HBGDates", () => {
-  it("muestra la sección activa y permite volver al login", () => {
+  it("permite recorrer el panel, crear un servicio y volver al login", () => {
     cy.viewport(1280, 800);
-    cy.intercept("POST", "**/api/token/", { access: "demo", refresh: "demo" });
+    cy.intercept("POST", "**/api/token/", { access: "demo", refresh: "demo" }).as("login");
     cy.intercept("GET", "**/api/services/*", []);
+    cy.intercept("POST", "**/api/services/", { id: 1 }).as("save");
     cy.intercept("GET", "**/api/places/*", []);
+    cy.intercept("GET", "**/api/customers/*", []);
     cy.visit("/login");
-    cy.get("#username").type("demo");
-    cy.get("#password").type("demo");
-    cy.contains("button", "Entrar").click();
-    cy.contains("h1", "Mis citas").should("be.visible");
-    cy.contains("a", "Servicios").click();
-    cy.contains("a", "Servicios").should("have.attr", "aria-current", "page");
-    cy.contains("h1", "Servicios").should("be.visible");
-    cy.contains("a", "Ubicaciones").click();
-    cy.contains("h1", "Ubicaciones").should("be.visible");
-    cy.contains("button", "Cerrar sesión").click();
+    cy.get("#username input").type("demo");
+    cy.get("#password input").type("demo");
+    cy.contains("ion-button", "Entrar").click();
+    cy.wait("@login").its("request.body").should("deep.equal", { username: "demo", password: "demo" });
+    cy.contains(".hbg-heading", "Mis citas").should("be.visible");
+    cy.contains("ion-item", "Servicios").click();
+    cy.contains("ion-item", "Servicios").should("have.attr", "aria-current", "page");
+    cy.contains("ion-button", "Añadir servicio").click();
+    cy.get("ion-modal ion-input input").first().type("Prueba");
+    cy.contains("ion-modal ion-button", "Guardar").click();
+    cy.wait("@save").its("request.body").should("include", { name: "Prueba", is_active: true });
+    cy.contains("ion-item", "Clientas").click();
+    cy.contains("ion-button", "Añadir clienta").click();
+    cy.get("ion-modal ion-select").should("have.length", 2);
+    cy.contains("ion-modal ion-button", "Cancelar").click();
+    cy.contains("ion-item", "Ubicaciones").click();
+    cy.contains(".hbg-heading", "Ubicaciones").should("be.visible");
+    cy.contains("ion-item", "Cerrar sesión").click();
     cy.location("pathname").should("eq", "/login");
   });
 });

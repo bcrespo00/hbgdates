@@ -25,6 +25,21 @@ def available_services():
 
 
 class Customer(BaseModel):
+    @classmethod
+    def registration_candidate(cls, *, verified_email=None, verified_phone=None):
+        """Only for verified contacts. Never claim a record on an ambiguous match."""
+        match = models.Q()
+        if verified_email and verified_email.strip():
+            match |= models.Q(email__iexact=verified_email.strip())
+        if verified_phone and verified_phone.strip():
+            match |= models.Q(phone_number=verified_phone.strip())
+        if not match:
+            return None
+        candidates = list(cls.objects.filter(match)[:2])
+        if len(candidates) != 1 or candidates[0].is_deleted or candidates[0].user_id:
+            return None
+        return candidates[0]
+
     name = models.CharField(max_length=100)
     surname = models.CharField(max_length=100)
     has_previous_experience = models.BooleanField(default=False)
@@ -72,7 +87,6 @@ class Place(BaseModel):
     kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.OTHER)
     postal_code = models.CharField(max_length=12, blank=True, default="")
     name = models.CharField( max_length=100)
-    customer = models.ForeignKey(Customer, on_delete=models.SET_NULL, null=True, blank=True)
     address = models.TextField()
     city = models.CharField(max_length=100)
     province = models.CharField(max_length=100)

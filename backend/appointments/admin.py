@@ -80,5 +80,10 @@ class PlaceAdmin(admin.ModelAdmin):
         return False
 
 
-admin.site.register(Customer)
+@admin.register(Customer)
+class CustomerAdmin(admin.ModelAdmin):
+    list_display = ("name", "surname", "is_deleted")
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 admin.site.site_header = "HBG Dates Admin"

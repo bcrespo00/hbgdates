@@ -1,3 +1,4 @@
+import { change, control } from "../ionicTest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, expect, test, vi } from "vitest";
@@ -20,8 +21,8 @@ function openLogin() {
       </Routes>
     </MemoryRouter>
   );
-  fireEvent.change(screen.getByLabelText("Nombre de usuario"), { target: { value: "demo" } });
-  fireEvent.change(screen.getByLabelText("Contraseña"), { target: { value: "test" } });
+  change("Nombre de usuario", "demo");
+  change("Contraseña", "test");
 }
 
 test("permite mostrar la contraseña y avisa sin intentar renovar una sesión fallida", async () => {
@@ -30,10 +31,10 @@ test("permite mostrar la contraseña y avisa sin intentar renovar una sesión fa
   vi.stubGlobal("fetch", request);
   openLogin();
   fireEvent.click(screen.getByLabelText("Mostrar contraseña"));
-  expect(screen.getByLabelText("Contraseña")).toHaveAttribute("type", "text");
+  expect(control("Contraseña")).toHaveProperty("type", "text");
   fireEvent.click(screen.getByLabelText("Ocultar contraseña"));
-  expect(screen.getByLabelText("Contraseña")).toHaveAttribute("type", "password");
-  fireEvent.click(screen.getByText("Entrar"));
+  expect(control("Contraseña")).toHaveProperty("type", "password");
+  fireEvent.submit(screen.getByText("Entrar").closest("form")!);
   expect(await screen.findByRole("alert")).toHaveTextContent("Usuario o contraseña incorrectos");
   expect(request).toHaveBeenCalledTimes(1);
 });
@@ -41,7 +42,7 @@ test("permite mostrar la contraseña y avisa sin intentar renovar una sesión fa
 test("el inicio correcto abre Mis citas", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ access: "a", refresh: "r" }))));
   openLogin();
-  fireEvent.click(screen.getByText("Entrar"));
+  fireEvent.submit(screen.getByText("Entrar").closest("form")!);
   expect(await screen.findByRole("heading", { name: "Mis citas" })).toBeVisible();
   expect(localStorage.getItem("access_token")).toBe("a");
   expect(localStorage.getItem("refresh_token")).toBe("r");
@@ -53,8 +54,8 @@ test("Ubicaciones busca por ciudad y filtra por tipo", async () => {
   ]))));
   render(<Locations />);
   expect(await screen.findByText("Casa familiar")).toBeVisible();
-  fireEvent.change(screen.getByLabelText("Buscar ubicaciones"), { target: { value: "avila" } });
+  change("Buscar ubicaciones", "avila");
   expect(screen.getByText("Casa familiar")).toBeVisible();
-  fireEvent.change(screen.getByLabelText("Filtrar por tipo"), { target: { value: "HOTEL" } });
+  change("Filtrar por tipo", "HOTEL");
   expect(screen.getByText("No hay coincidencias.")).toBeVisible();
 });

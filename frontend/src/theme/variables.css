@@ -3,10 +3,7 @@
   --wine: #753753;
   --blush: #f6edf1;
   --canvas: #faf7f6;
-  --line: #e6dce0;
   --ink: #32252c;
-  --muted: #71636b;
-  --control-radius: 10px;
   --heading-font: Georgia, "Times New Roman", serif;
   --ion-font-family: system-ui, sans-serif;
   --ion-background-color: #fff;
@@ -20,82 +17,32 @@
   --ion-color-primary-tint: #834b64;
 }
 
-.hbg-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--wine);
-  white-space: nowrap;
-  font: 23px/1.2 var(--heading-font);
-  letter-spacing: -.025em;
-}
-
-.hbg-page { color: var(--ink); font-family: var(--ion-font-family); }
-.hbg-page ion-content { --background: var(--canvas); --color: var(--ink); }
-.hbg-main {
-  margin: auto;
-  max-width: 1200px;
-  padding: 22px clamp(16px, 4vw, 56px) calc(60px + var(--ion-safe-area-bottom, 0px));
-}
-.hbg-page :is(h1, h2) {
-  font: 400 clamp(34px, 4vw, 46px)/1.15 var(--heading-font);
-  margin: 0;
-  letter-spacing: -.025em;
-}
-.hbg-page h2 { font-size: 25px; margin: 16px 0 8px; }
-.hbg-card {
-  background: white;
-  border: 1px solid var(--line);
-  padding: 22px;
-  border-radius: 18px;
-  box-shadow: 0 4px 14px #4e253706;
+.hbg-brand, .hbg-heading, ion-card-title {
+  font-family: var(--heading-font);
   overflow-wrap: anywhere;
 }
-.hbg-page button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 42px;
-  padding: 0 13px;
-  border-radius: var(--control-radius);
-  background: transparent;
-  color: var(--wine);
-  font: 600 14px var(--ion-font-family);
+.hbg-brand { display: inline-flex; align-items: center; gap: 8px; font-size: 24px; }
+.hbg-heading { font-size: clamp(26px, 4vw, 40px); }
+.hbg-main { max-width: 1280px; --ion-grid-padding: clamp(12px, 3vw, 40px); }
+.hbg-layout { --side-width: 260px; --side-min-width: 230px; }
+.hbg-layout ion-content, .hbg-login { --background: var(--canvas); }
+ion-menu ion-content { --background: white !important; }
+ion-menu .hbg-brand { margin: 20px 10px 32px; }
+ion-menu ion-item { --border-radius: 12px; margin-bottom: 6px; }
+ion-menu ion-item[aria-current] { --background: var(--blush); --color: var(--wine); }
+ion-menu ion-icon, ion-menu-button { color: var(--wine); }
+.hbg-header .hbg-brand { font-size: 19px; }
+.hbg-login::part(scroll) { display: flex; }
+.hbg-login ion-grid { width: min(100%, 460px); margin: auto; flex: none; }
+ion-card { border-radius: 18px; box-shadow: 0 4px 20px #4819320c; overflow-wrap: anywhere; }
+ion-card-content ion-text { display: block; white-space: pre-line; }
+ion-button, ion-segment-button { text-transform: none; letter-spacing: normal; }
+ion-button { --border-radius: 10px; }
+ion-segment-button { min-width: max-content; }
+ion-searchbar { --box-shadow: none !important; --border-radius: 12px !important; }
+ion-modal ion-list-header { padding-inline-start: 0; color: var(--wine); }
+ion-modal ion-checkbox { white-space: normal; }
+ion-modal [disabled] { opacity: 1; }
+@media (min-width: 992px) {
+  .hbg-header { display: none; }
 }
-.hbg-page button:hover { background: var(--blush); }
-.hbg-page button:disabled { opacity: .6; cursor: wait; }
-.hbg-page button.hbg-primary, .hbg-page button[aria-pressed=true] {
-  color: white;
-  background: var(--wine);
-}
-.hbg-page button.hbg-primary { padding: 0 18px; min-height: 46px; }
-.hbg-page button.hbg-primary:hover { background: var(--ion-color-primary-shade); }
-:is(.hbg-page, .hbg-sidebar) :is(button, input, textarea, select, a):focus-visible {
-  outline: 2px solid var(--wine);
-  outline-offset: 2px;
-}
-.hbg-page :is(input, textarea, select) {
-  color: var(--ink);
-  font: 16px var(--ion-font-family);
-  width: 100%;
-  min-width: 0;
-}
-.hbg-page form label {
-  display: block;
-  font-size: 14px;
-  font-weight: 600;
-  margin-top: 18px;
-  min-width: 0;
-}
-.hbg-page form :is(input:not([type=checkbox]), textarea, select), .hbg-page .hbg-field {
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: var(--control-radius);
-  padding: 11px 12px;
-}
-.hbg-page form :is(input:not([type=checkbox]), textarea, select) { margin-top: 7px; resize: vertical; }
-.hbg-page [role=alert] { color: #98273b; }
-.hbg-pending { margin-top: 28px; text-align: center; padding: clamp(44px, 8vw, 96px) 20px; }
-.hbg-pending svg { color: var(--wine); }
-.hbg-pending p { max-width: 390px; margin: 8px auto 0; color: var(--muted); line-height: 1.6; }

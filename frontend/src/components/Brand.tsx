@@ -1,10 +1,6 @@
-import { Flower2 } from "lucide-react";
+import { IonIcon, IonText } from "@ionic/react";
+import { flowerOutline } from "ionicons/icons";
 
 export default function Brand() {
-  return (
-    <span className="hbg-brand">
-      <Flower2 size={29} strokeWidth={1.35} aria-hidden="true" />
-      <span>HBG <em>Makeup</em></span>
-    </span>
-  );
+  return <IonText className="hbg-brand" color="primary"><IonIcon icon={flowerOutline}/> HBG Makeup</IonText>;
 }

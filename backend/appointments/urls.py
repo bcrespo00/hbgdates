@@ -1,11 +1,13 @@
 from django.urls import path
 from rest_framework.routers import SimpleRouter
+from .reservations import ReservationViewSet
 from .customers import CustomerViewSet
 
 from .views import ServiceArchiveView, ServicesListView
 from .places import PlaceList, PlaceDetail, PlaceRestore
 
 router = SimpleRouter()
+router.register("reservations", ReservationViewSet, basename="reservation")
 router.register("customers", CustomerViewSet, basename="customer")
 urlpatterns = router.urls + [
     path("places/", PlaceList.as_view()),

@@ -21,10 +21,10 @@ type Action = { kind: "new"; item?: undefined } |
   { kind: "edit" | "delete" | "restore"; item: Place };
 const titles = { new: "Nueva ubicación", edit: "Editar ubicación", delete: "Archivar ubicación", restore: "Restaurar ubicación" };
 
-function Editor({ action, close, done }: {
+export function PlaceEditor({ action, close, done }: {
   action: Action;
   close: () => void;
-  done: (message: string) => void;
+  done: (message: string, saved?: Place) => void;
 }) {
   const { item, kind } = action;
   const { field, values } = useFields();
@@ -49,11 +49,11 @@ function Editor({ action, close, done }: {
           setBusy(false);
           return setError("Completa el nombre, el tipo, la dirección, la ciudad y la provincia.");
         }
-        await apiFetch(url, {
+        const saved = await apiFetch<Place>(url, {
           method: item ? "PUT" : "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify(data),
         });
-        done("Ubicación guardada.");
+        done("Ubicación guardada.", saved);
       }
     } catch (reason) {
       const details = reason instanceof ApiError ? Object.values(reason.details ?? {}).flat().join(" ") : "";
@@ -114,7 +114,7 @@ export default function Locations() {
       <IonText>{item.address}</IonText><IonText>{item.postal_code} {item.city} ({item.province})</IonText>
       {item.other_details && <IonText>{item.other_details}</IonText>}
     </>}>
-    {action && <Editor action={action} close={() => setAction(null)} done={text => {
+    {action && <PlaceEditor action={action} close={() => setAction(null)} done={text => {
       done(text);
       if (action.kind === "new") { controls.select(filters[0]); setType(""); }
     }}/>}

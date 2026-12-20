@@ -5,7 +5,13 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from .admin import ServiceForm
-from .models import Appointment, Customer, Service
+from .models import Appointment, Customer, Reservation, ReservationParticipant, Service
+
+
+def create_appointment(customer=None, place_id=None, **fields):
+    reservation = Reservation.objects.create(customer=customer, place_id=place_id)
+    guest = ReservationParticipant.objects.create(reservation=reservation, customer=customer)
+    return Appointment.objects.create(participant=guest, **fields)
 
 
 class PlaceTests(APITestCase):
@@ -23,11 +29,11 @@ class PlaceTests(APITestCase):
         self.assertEqual(self.client.put(detail, dict(data, name="Casa familiar")).status_code, 200)
         for name in ("Ana", "Maria"):
             customer = Customer.objects.create(name=name, surname="Gil")
-            Appointment.objects.create(place_id=pk, customer=customer, appointment_date=timezone.now())
+            create_appointment(place_id=pk, customer=customer, appointment_date=timezone.now())
         self.assertEqual(self.client.delete(detail).status_code, 204)
         self.assertEqual(self.client.get(url).data, [])
         self.assertEqual(self.client.get(url + "?archived=true").data[0]["name"], "Casa familiar")
-        self.assertEqual(Appointment.objects.filter(place_id=pk).count(), 2)
+        self.assertEqual(Appointment.objects.filter(participant__reservation__place_id=pk).count(), 2)
         self.assertEqual(self.client.post(detail + "restore/").status_code, 200)
         self.assertEqual(self.client.get(url).data[0]["postal_code"], "05001")
 
@@ -62,7 +68,7 @@ class CatalogTests(APITestCase):
         row = self.create()
         archive = self.url + f"{row['id']}/archive/"
         self.assertEqual(row["default_deposit"], "5.00")
-        appointment = Appointment.objects.create(service_id=row["id"], appointment_date=timezone.now(), price=45)
+        appointment = create_appointment(service_id=row["id"], appointment_date=timezone.now(), price=45)
         for active in (False, True):
             updated = self.client.put(self.url, row | dict(is_active=active), format="json")
             self.assertEqual(updated.status_code, 200, updated.data)
@@ -92,7 +98,7 @@ class CatalogTests(APITestCase):
 
     def test_existing_appointment_keeps_unavailable_service(self):
         row = self.create(is_active=False)
-        appointment = Appointment.objects.create(service_id=row["id"], appointment_date=timezone.now())
+        appointment = create_appointment(service_id=row["id"], appointment_date=timezone.now())
         request = RequestFactory().get("/admin/")
         request.user = get_user_model().objects.create_superuser("admin", "admin@example.com", "test")
         editor = admin.site._registry[Appointment]

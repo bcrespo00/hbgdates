@@ -55,6 +55,16 @@ class ServiceAdmin(admin.ModelAdmin):
 
 @admin.register(Appointment)
 class AppointmentAdmin(admin.ModelAdmin):
+    # All mutations go through the reservation workflow.
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
     def get_form(self, request, obj=None, **kwargs):
         form = super().get_form(request, obj, **kwargs)
         if "service" in form.base_fields:
@@ -63,12 +73,6 @@ class AppointmentAdmin(admin.ModelAdmin):
                 choices = choices | Service.objects.filter(pk=obj.service_id)
             form.base_fields["service"].queryset = choices
             form.base_fields["service"].label_from_instance = lambda service: service.name
-        if "place" in form.base_fields:
-            places = Place.objects.filter(is_deleted=False)
-            if obj and obj.place_id:
-                places = places | Place.objects.filter(pk=obj.place_id)
-            form.base_fields["place"].queryset = places.order_by("name")
-            form.base_fields["place"].label_from_instance = lambda place: f"{place.name} ({place.city})"
         return form
 
 

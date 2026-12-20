@@ -92,15 +92,61 @@ class Place(BaseModel):
     province = models.CharField(max_length=100)
     other_details = models.TextField(null=True, blank=True)
 
-class Appointment(BaseModel):
-    customer = models.ForeignKey(Customer, on_delete=models.SET_NULL, null=True, blank=True, related_name='customer')
+class BookingQuerySet(models.QuerySet):
+    def delete(self):
+        from django.utils import timezone
+        count = self.filter(is_deleted=False).update(
+            is_deleted=True, updated_at=timezone.now(), version=models.F("version") + 1)
+        return count, {self.model._meta.label: count}
+
+
+class BookingBase(BaseModel):
+    objects = BookingQuerySet.as_manager()
+
+    class Meta:
+        abstract = True
+
+    def delete(self, using=None, keep_parents=False):
+        self.is_deleted = True
+        self.version += 1
+        self.save(using=using, update_fields=["is_deleted", "version", "updated_at", "updated_by"])
+
+
+class DiscountedBooking(BookingBase):
+    class Meta:
+        abstract = True
+
+    discount_type = models.CharField(max_length=8, choices=[("FIXED", "Importe"), ("PERCENT", "Porcentaje")], default="FIXED")
+    discount_value = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+
+
+class Reservation(DiscountedBooking):
+    customer = models.ForeignKey(Customer, on_delete=models.PROTECT, null=True)
+    user = models.ForeignKey("users.User", on_delete=models.SET_NULL, null=True, blank=True)
+    place = models.ForeignKey(Place, on_delete=models.PROTECT, null=True, blank=True)
+    deposit_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    deposit_manual = models.BooleanField(default=False)
+    other_details = models.TextField(blank=True, default="")
+
+
+class ReservationParticipant(BookingBase):
+    reservation = models.ForeignKey(Reservation, related_name="participants", on_delete=models.PROTECT)
+    customer = models.ForeignKey(Customer, on_delete=models.PROTECT, null=True)
+    travel_cost = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["reservation", "customer"], name="unique_guest_per_booking")]
+
+
+class Appointment(DiscountedBooking):
+    participant = models.ForeignKey(ReservationParticipant, related_name="appointments", on_delete=models.PROTECT)
+    related_appointment = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="linked")
+    suggested_deposit = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     service = models.ForeignKey(Service, on_delete=models.SET_NULL, null=True, blank=True)
-    place = models.ForeignKey(Place, on_delete=models.SET_NULL, null=True, blank=True)
     previous_test = models.BooleanField(default=False)
     previous_test_date = models.DateField(null=True, blank=True)
     appointment_date = models.DateTimeField()
     estimated_duration = models.IntegerField(help_text="Duration in minutes", null=True, blank=True)
-    deposit_amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True) 
     price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     other_details = models.TextField(null=True, blank=True)
 

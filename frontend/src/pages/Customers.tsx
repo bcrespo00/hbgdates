@@ -1,10 +1,11 @@
-import { IonText, IonListHeader } from "@ionic/react";
+import { IonItem, IonText, IonListHeader } from "@ionic/react";
 import { useEffect, useState } from "react";
 import Catalog from "../components/Catalog";
 import { normalize, useCatalog } from "../components/useCatalog";
 import EditorModal from "../components/Editor";
 import { useFields } from "../components/useFields";
 import { ApiError, apiFetch } from "../services/api";
+import { local, states, time, type Reservation, type Slot } from "../models/Reservation";
 
 
 
@@ -26,14 +27,24 @@ type Action = { kind: "new"; item?: undefined } |
   { kind: "view" | "edit" | "delete" | "restore"; item: Customer };
 const titles = { view: "Ficha de clienta", new: "Nueva clienta", edit: "Editar clienta", delete: "Archivar clienta", restore: "Restaurar clienta" };
 
-function Editor({ action, close, done }: {
-  action: Action; close: () => void; done: (message: string) => void;
+export function CustomerEditor({ action, close, done }: {
+  action: Action; close: () => void; done: (message: string, saved?: Customer) => void;
 }) {
   const view = action.kind === "view";
   const { item, kind } = action;
   const { field, check, values } = useFields(view);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [history, setHistory] = useState<Slot[] | null>(null);
+  useEffect(() => {
+    if (!view || !item) return;
+    let active = true;
+    apiFetch<Reservation[]>("/reservations/?customer=" + item.id).then(rows => {
+      if (active) setHistory(rows.flatMap(r => r.participants.filter(g => g.customer === item.id)
+        .flatMap(g => g.appointments)).sort((a,b) => Date.parse(b.appointment_date) - Date.parse(a.appointment_date)));
+    }).catch(() => { if (active) setError("No se pudo consultar el historial."); });
+    return () => { active = false; };
+  }, [view, item]);
 
   async function submit() {
     if (busy) return;
@@ -54,11 +65,11 @@ function Editor({ action, close, done }: {
           setBusy(false);
           return setError("Completa el nombre y los apellidos.");
         }
-        await apiFetch(url, {
+        const saved = await apiFetch<Customer>(url, {
           method: item ? "PUT" : "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ ...data, has_previous_experience: Boolean(values.has_previous_experience ?? item?.has_previous_experience) }),
         });
-        done("Clienta guardada.");
+        done("Clienta guardada.", saved);
       }
     } catch (reason) {
       const details = reason instanceof ApiError ? Object.values(reason.details ?? {}).flat().join(" ") : "";
@@ -85,7 +96,14 @@ function Editor({ action, close, done }: {
           {field("allergies", "Alergias", item?.allergies, { multiline: true })}
           {field("routine", "Rutina de cuidado facial", item?.routine, { multiline: true })}
           {field("other_details", "Observaciones", item?.other_details, { multiline: true })}
-          {view && <><IonListHeader>Historial de citas</IonListHeader><IonText>Disponible cuando se active la gestión de citas.</IonText></>}
+          {view && <>
+            <IonListHeader>Historial de citas</IonListHeader>
+            {!history && !error && <IonText>Cargando…</IonText>}
+            {history?.length === 0 && <IonText>Sin citas registradas.</IonText>}
+            {history?.map(slot => <IonItem key={slot.id}>
+              {local(slot.appointment_date).slice(0,10)} · {time(slot)} · {slot.service_name} · {states[slot.status]}
+            </IonItem>)}
+          </>}
         </>}
     </EditorModal>
   );
@@ -121,7 +139,7 @@ export default function Customers() {
       <IonText>{item.email || "Sin correo"}</IonText>
       <IonText>Prefiere {contacts[item.preferred_contact_type]}</IonText>
     </>}>
-    {action && <Editor action={action} close={() => setAction(null)} done={text => {
+    {action && <CustomerEditor action={action} close={() => setAction(null)} done={text => {
       done(text);
       if (action.kind === "new") { controls.select(filters[0]); }
     }}/>}

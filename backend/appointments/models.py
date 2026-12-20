@@ -11,6 +11,19 @@ class Service(BaseModel):
     default_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
     
 
+class ServiceSettings(models.Model):
+    service = models.OneToOneField(Service, related_name="catalog", on_delete=models.CASCADE)
+    is_active = models.BooleanField(default=True)
+    default_deposit = models.DecimalField(max_digits=10, decimal_places=2, default=0,
+                                          validators=[MinValueValidator(0)])
+    # Deleted services release their name. The unique index also covers concurrent saves.
+    name_key = models.CharField(max_length=300, unique=True, null=True, editable=False)
+
+
+def available_services():
+    return Service.objects.filter(is_deleted=False).exclude(catalog__is_active=False)
+
+
 class Customer(BaseModel):
     name = models.CharField(max_length=100)
     surname = models.CharField(max_length=100)
@@ -49,6 +62,15 @@ class Customer(BaseModel):
     user = models.OneToOneField('users.User', on_delete=models.SET_NULL, null=True, blank=True)
 
 class Place(BaseModel):
+    class Kind(models.TextChoices):
+        STUDIO = "STUDIO", "Estudio propio"
+        HOME = "HOME", "Domicilio"
+        HOTEL = "HOTEL", "Hotel o alojamiento"
+        VENUE = "VENUE", "Finca o lugar de celebración"
+        OTHER = "OTHER", "Otros"
+
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.OTHER)
+    postal_code = models.CharField(max_length=12, blank=True, default="")
     name = models.CharField( max_length=100)
     customer = models.ForeignKey(Customer, on_delete=models.SET_NULL, null=True, blank=True)
     address = models.TextField()

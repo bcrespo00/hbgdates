@@ -1,9 +1,15 @@
 const API_URL = import.meta.env.VITE_PUBLIC_API_URL;
+export class ApiError extends Error {
+  constructor(public status: number, public details: Record<string, string[] | string>) {
+    super(`Error HTTP: ${status}`);
+  }
+}
 export async function apiFetch<T>(
   endpoint: string,
   options: RequestInit = {},
 ): Promise<T> {
-  let accessToken = localStorage.getItem("access_token");
+  const isLogin = endpoint === "/token/";
+  let accessToken = isLogin ? null : localStorage.getItem("access_token");
 
   const makeRequest = (token: string | null) => {
     return fetch(`${API_URL}${endpoint}`, {
@@ -22,7 +28,7 @@ export async function apiFetch<T>(
   let response = await makeRequest(accessToken);
 
   // Access token expirado
-  if (response.status === 401) {
+  if (!isLogin && response.status === 401) {
     accessToken = await refreshAccessToken();
 
     // No se pudo renovar
@@ -40,10 +46,10 @@ export async function apiFetch<T>(
   }
 
   if (!response.ok) {
-    throw new Error(`Error HTTP: ${response.status}`);
+    throw new ApiError(response.status, await response.json().catch(() => ({})));
   }
 
-  return response.json();
+  return response.status === 204 ? (undefined as T) : response.json();
 }
 
 async function refreshAccessToken(): Promise<string | null> {

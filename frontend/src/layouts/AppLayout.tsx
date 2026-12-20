@@ -1,52 +1,52 @@
 import {
-  IonContent,
-  IonHeader,
-  IonItem,
-  IonLabel,
-  IonMenu,
-  IonRouterOutlet,
-  IonSplitPane,
-  IonTitle,
-  IonToolbar,
+  IonContent, IonMenu, IonMenuToggle, IonRouterOutlet, IonSplitPane,
 } from "@ionic/react";
-import { MapPin, MirrorRound, NotebookTabs } from "lucide-react";
-import { Route } from "react-router-dom";
+import { CalendarDays, LogOut, MapPin, MirrorRound } from "lucide-react";
+import { NavLink, Route } from "react-router-dom";
+import Brand from "../components/Brand";
 import Appointments from "../pages/Appointments";
 import Services from "../pages/Services";
 import Locations from "../pages/Locations";
+import "./AppLayout.css";
+
+const sections = [
+  { path: "/appointments", label: "Mis citas", icon: CalendarDays, page: Appointments },
+  { path: "/services", label: "Servicios", icon: MirrorRound, page: Services },
+  { path: "/locations", label: "Ubicaciones", icon: MapPin, page: Locations },
+];
+
+function signOut() {
+  localStorage.removeItem("access_token");
+  localStorage.removeItem("refresh_token");
+  window.location.replace("/login");
+}
 
 export default function AppLayout() {
   return (
-    <IonSplitPane contentId="main-content">
+    <IonSplitPane className="hbg-layout" when="lg" contentId="main-content">
       <IonMenu contentId="main-content">
-        <IonHeader>
-          <IonToolbar color="primary">
-            <IonTitle>HBGDates</IonTitle>
-          </IonToolbar>
-        </IonHeader>
-
-        <IonContent className="ion-padding">
-          <IonItem className="p-l-0" lines="none" routerLink="/appointments">
-            <NotebookTabs className="icon-menu" />
-            <IonLabel className="m-l-15">Mis citas</IonLabel>
-          </IonItem>
-          <IonItem className="p-l-0" lines="none" routerLink="/services">
-            <MirrorRound className="icon-menu" />
-            <IonLabel className="m-l-15">Servicios</IonLabel>
-          </IonItem>
-          <IonItem className="p-l-0" lines="none" routerLink="/locations">
-            <MapPin className="icon-menu" />
-            <IonLabel className="m-l-15">Ubicaciones</IonLabel>
-          </IonItem>
-          <p>Perfil</p>
-          <p>Salir</p>
+        <IonContent>
+          <div className="hbg-sidebar">
+            <Brand />
+            <nav aria-label="Menú principal">
+              {sections.map(({ path, label, icon: Icon }) => (
+                <IonMenuToggle key={path} autoHide={false}>
+                  <NavLink to={path}>
+                    <Icon size={20} aria-hidden="true" />{label}
+                  </NavLink>
+                </IonMenuToggle>
+              ))}
+            </nav>
+            <footer>
+              <button type="button" onClick={signOut}>
+                <LogOut size={18} aria-hidden="true" />Cerrar sesión
+              </button>
+            </footer>
+          </div>
         </IonContent>
       </IonMenu>
-
       <IonRouterOutlet id="main-content">
-        <Route path="/appointments" element={<Appointments />} />
-        <Route path="/services" element={<Services />} />
-        <Route path="/locations" element={<Locations/>} />
+        {sections.map(({ path, page: Page }) => <Route key={path} path={path} element={<Page />} />)}
       </IonRouterOutlet>
     </IonSplitPane>
   );

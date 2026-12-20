@@ -1,61 +1,101 @@
-/* For information on how to create your own theme, please refer to:
-http://ionicframework.com/docs/theming/ */
-
-
 :root {
-  --ion-color-primary: #d083e7;
-  --ion-color-secondary:#997d00;
-  --ion-background-color: #ffffff;
-  --ion-text-color: #000000;
+  color-scheme: light;
+  --wine: #753753;
+  --blush: #f6edf1;
+  --canvas: #faf7f6;
+  --line: #e6dce0;
+  --ink: #32252c;
+  --muted: #71636b;
+  --control-radius: 10px;
+  --heading-font: Georgia, "Times New Roman", serif;
+  --ion-font-family: system-ui, sans-serif;
+  --ion-background-color: #fff;
+  --ion-text-color: var(--ink);
+  --ion-text-color-rgb: 50, 37, 44;
+  --ion-color-primary: var(--wine);
+  --ion-color-primary-rgb: 117, 55, 83;
+  --ion-color-primary-contrast: #fff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #673049;
+  --ion-color-primary-tint: #834b64;
 }
 
-.pointer{
-  cursor: pointer !important;
+.hbg-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--wine);
+  white-space: nowrap;
+  font: 23px/1.2 var(--heading-font);
+  letter-spacing: -.025em;
 }
 
-.t-align-center {
-  text-align: center;
+.hbg-page { color: var(--ink); font-family: var(--ion-font-family); }
+.hbg-page ion-content { --background: var(--canvas); --color: var(--ink); }
+.hbg-main {
+  margin: auto;
+  max-width: 1200px;
+  padding: 22px clamp(16px, 4vw, 56px) calc(60px + var(--ion-safe-area-bottom, 0px));
 }
-
-ion-menu{
-  --width: 15% !important;
-  flex: 0 0 15% !important;
+.hbg-page :is(h1, h2) {
+  font: 400 clamp(34px, 4vw, 46px)/1.15 var(--heading-font);
+  margin: 0;
+  letter-spacing: -.025em;
 }
-
-.icon-menu{
-  margin-bottom: 5px;
-  color: var(--ion-color-secondary);
+.hbg-page h2 { font-size: 25px; margin: 16px 0 8px; }
+.hbg-card {
+  background: white;
+  border: 1px solid var(--line);
+  padding: 22px;
+  border-radius: 18px;
+  box-shadow: 0 4px 14px #4e253706;
+  overflow-wrap: anywhere;
 }
-
-.m-l-15{
-  margin-left: 15px;
+.hbg-page button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 13px;
+  border-radius: var(--control-radius);
+  background: transparent;
+  color: var(--wine);
+  font: 600 14px var(--ion-font-family);
 }
-
-.p-l-0{
-  --padding-start: 0;
+.hbg-page button:hover { background: var(--blush); }
+.hbg-page button:disabled { opacity: .6; cursor: wait; }
+.hbg-page button.hbg-primary, .hbg-page button[aria-pressed=true] {
+  color: white;
+  background: var(--wine);
 }
-
-.add-service-modal {
-  --width: 450px;
-  --height: auto;
-  --max-height: 90%;
-  --border-radius: 16px;
+.hbg-page button.hbg-primary { padding: 0 18px; min-height: 46px; }
+.hbg-page button.hbg-primary:hover { background: var(--ion-color-primary-shade); }
+:is(.hbg-page, .hbg-sidebar) :is(button, input, textarea, select, a):focus-visible {
+  outline: 2px solid var(--wine);
+  outline-offset: 2px;
 }
-.modal-border {
-  --border-radius: 16px;
-  --border-width: 2px;
-  --border-style: solid;
-  --border-color: var(--ion-color-primary);
+.hbg-page :is(input, textarea, select) {
+  color: var(--ink);
+  font: 16px var(--ion-font-family);
+  width: 100%;
+  min-width: 0;
 }
-
-.app-input{
-  --border-color: var(--ion-color-primary) !important;
-  --border-width: 2px;
+.hbg-page form label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 18px;
+  min-width: 0;
 }
-
-ion-card{
-  border-radius: 4px;
-  border-width: 1px;
-  border-style: solid;
-  border-color: var(--ion-color-primary);
+.hbg-page form :is(input:not([type=checkbox]), textarea, select), .hbg-page .hbg-field {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  padding: 11px 12px;
 }
+.hbg-page form :is(input:not([type=checkbox]), textarea, select) { margin-top: 7px; resize: vertical; }
+.hbg-page [role=alert] { color: #98273b; }
+.hbg-pending { margin-top: 28px; text-align: center; padding: clamp(44px, 8vw, 96px) 20px; }
+.hbg-pending svg { color: var(--wine); }
+.hbg-pending p { max-width: 390px; margin: 8px auto 0; color: var(--muted); line-height: 1.6; }

@@ -1,7 +1,8 @@
 import {
-  IonList, IonItem, IonIcon, IonLabel, IonFooter, IonContent, IonMenu, IonMenuToggle, IonRouterOutlet, IonSplitPane,
+  IonHeader, IonToolbar,
+  IonList, IonItem, IonIcon, IonLabel, IonContent, IonMenu, IonMenuToggle, IonRouterOutlet, IonSplitPane,
 } from "@ionic/react";
-import { calendarOutline, logOutOutline, locationOutline, flowerOutline, peopleOutline } from "ionicons/icons";
+import { calendarOutline, locationOutline, flowerOutline, peopleOutline } from "ionicons/icons";
 import Customers from "../pages/Customers";
 import { useLocation, Route } from "react-router-dom";
 import Brand from "../components/Brand";
@@ -17,35 +18,28 @@ const sections = [
   { path: "/locations", label: "Ubicaciones", icon: locationOutline, page: Locations },
 ];
 
-function signOut() {
-  localStorage.removeItem("access_token");
-  localStorage.removeItem("refresh_token");
-  window.location.replace("/login");
-}
-
 export default function AppLayout() {
   const { pathname } = useLocation();
   return (
     <IonSplitPane className="hbg-layout" when="lg" contentId="main-content">
       <IonMenu contentId="main-content">
+        <IonHeader className="ion-no-border">
+          <IonToolbar color="primary" className="ion-text-center">
+            <Brand inheritColor/>
+          </IonToolbar>
+        </IonHeader>
         <IonContent className="ion-padding">
-          <Brand/>
           <IonList lines="none" aria-label="Menú principal">
             {sections.map(({ path, label, icon }) => (
               <IonMenuToggle key={path} autoHide={false}>
                 <IonItem routerLink={path} routerDirection="root" detail={false}
-                  aria-current={pathname === path ? "page" : undefined}>
+                  aria-current={pathname === path ? "page" : "false"}>
                   <IonIcon slot="start" icon={icon}/><IonLabel>{label}</IonLabel>
                 </IonItem>
               </IonMenuToggle>
             ))}
           </IonList>
         </IonContent>
-        <IonFooter className="ion-no-border ion-padding">
-          <IonItem button lines="none" detail={false} onClick={signOut}>
-            <IonIcon slot="start" icon={logOutOutline}/><IonLabel>Cerrar sesión</IonLabel>
-          </IonItem>
-        </IonFooter>
       </IonMenu>
       <IonRouterOutlet id="main-content">
         {sections.map(({ path, page: Page }) => <Route key={path} path={path} element={<Page />} />)}

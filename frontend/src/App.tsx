@@ -1,5 +1,4 @@
-import { Navigate, Route } from "react-router-dom";
-import { IonApp, IonRouterOutlet, setupIonicReact } from "@ionic/react";
+import { IonApp, setupIonicReact } from "@ionic/react";
 import { IonReactRouter } from "@ionic/react-router";
 
 /* Core CSS required for Ionic components to work properly */
@@ -17,42 +16,17 @@ import "@ionic/react/css/flex-utils.css";
 
 
 import "./theme/variables.css";
-import Login from "./pages/Login";
+import AuthProvider from "./components/AuthProvider";
 import AppLayout from "./layouts/AppLayout";
 
 setupIonicReact();
 
-const App: React.FC = () => {
-  const token = localStorage.getItem("access_token");
-
+export default function App() {
   return (
     <IonApp>
       <IonReactRouter>
-        <IonRouterOutlet>
-
-          <Route path="/login" element={<Login />} />
-
-          <Route path="/appointments" element={<AppLayout />} />
-
-          <Route path="/services" element={<AppLayout />} />
-
-          <Route path="/locations" element={<AppLayout />} />
-          <Route path="/customers" element={<AppLayout />} />
-
-          <Route
-            path="/"
-            element={
-              token ? (
-                <Navigate to="/appointments" replace />
-              ) : (
-                <Navigate to="/login" replace />
-              )
-            }
-          />
-        </IonRouterOutlet>
+        <AuthProvider><AppLayout/></AuthProvider>
       </IonReactRouter>
     </IonApp>
   );
-};
-
-export default App;
+}

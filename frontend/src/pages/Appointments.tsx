@@ -151,7 +151,7 @@ export default function Appointments() {
     );
     if (!grouped) return <IonItemGroup key={row.id}>{cards}</IonItemGroup>;
     return (
-      <IonAccordionGroup key={row.id} className="ion-margin-vertical">
+      <IonAccordionGroup key={row.id}>
         <IonAccordion value={String(row.id)}>
           <IonItem slot="header" lines="none">
             <IonLabel className="ion-text-wrap">
@@ -175,19 +175,15 @@ export default function Appointments() {
   }
 
   return <IonPage>
-    <PageHeader/>
+    <PageHeader title="Mis citas"/>
     <IonContent>
-      <IonGrid className="hbg-main">
-        <IonRow className="ion-align-items-center">
-          <IonCol><IonText role="heading" aria-level={1} className="hbg-heading">Mis citas</IonText></IonCol>
-          <IonCol size="auto"><IonButton disabled={busy} onClick={() => open(newBooking())}>Nueva reserva</IonButton></IonCol>
-        </IonRow>
-        <IonRow className="ion-align-items-center">
-          <IonCol size="12" sizeLg="auto"><IonSegment scrollable value={period} aria-label="Periodo"
+      <IonGrid className="hbg-main ion-padding">
+        <IonRow className="ion-align-items-center list-controls">
+          <IonCol size="12" sizeXl="auto"><IonSegment scrollable value={period} aria-label="Periodo"
             onIonChange={e => setPeriod(String(e.detail.value))}>
             {periods.map(p => <IonSegmentButton key={p} value={p}><IonLabel>{p}</IonLabel></IonSegmentButton>)}
           </IonSegment></IonCol>
-          <IonCol size="12" sizeMd="4" sizeLg="3">
+          <IonCol size="12" sizeMd="4" sizeXl="3">
             <IonSelect fill="outline" aria-label="Filtrar por estado" value={filter} cancelText="Cancelar" okText="Aceptar"
               onIonChange={e => setFilter(e.detail.value)}>
               <IonSelectOption value="">Todos los estados</IonSelectOption>
@@ -196,6 +192,7 @@ export default function Appointments() {
           </IonCol>
           <IonCol><IonSearchbar aria-label="Buscar citas" placeholder="Clienta, servicio o ubicación"
             value={query} onIonInput={e => search(e.detail.value ?? "")}/></IonCol>
+          <IonCol size="auto"><IonButton disabled={busy} onClick={() => open(newBooking())}>Nueva reserva</IonButton></IonCol>
         </IonRow>
         <IonAccordionGroup>
           <IonAccordion value="date">

@@ -1,7 +1,7 @@
 import {
   IonButton, IonCard, IonCardContent, IonCardHeader, IonCardSubtitle, IonCardTitle,
   IonCol, IonContent, IonGrid, IonIcon, IonItem, IonPage, IonRow, IonSearchbar,
-  IonSegment, IonSegmentButton, IonLabel, IonSpinner, IonText, IonToast,
+  IonSegment, IonSegmentButton, IonLabel, IonSpinner, IonToast,
 } from "@ionic/react";
 import { addOutline, archiveOutline, createOutline, trashOutline, arrowUndoOutline } from "ionicons/icons";
 import type { ReactNode } from "react";
@@ -23,27 +23,24 @@ export default function Catalog<T extends { id: number }>(p: Props<T>) {
   const remove = p.remove ? "Eliminar" : "Archivar";
   return (
     <IonPage>
-      <PageHeader/>
+      <PageHeader title={p.title}/>
       <IonContent>
-        <IonGrid className="hbg-main">
-          <IonRow className="ion-align-items-center">
-            <IonCol><IonText role="heading" aria-level={1} className="hbg-heading">{p.title}</IonText></IonCol>
-            {!p.archived && <IonCol size="auto">
-              <IonButton onClick={p.create}><IonIcon slot="start" icon={addOutline}/>{p.add}</IonButton>
-            </IonCol>}
-          </IonRow>
-          <IonRow className="ion-align-items-center ion-margin-vertical">
-            <IonCol size="12" sizeLg="auto">
+        <IonGrid className="hbg-main ion-padding">
+          <IonRow className="ion-align-items-center list-controls">
+            <IonCol size="12" sizeXl="auto">
               <IonSegment scrollable value={p.filter} aria-label={"Filtrar " + p.title.toLowerCase()}
                 onIonChange={e => { if (e.detail.value) p.select(String(e.detail.value)); }}>
                 {p.filters.map(label => <IonSegmentButton key={label} value={label}><IonLabel>{label}</IonLabel></IonSegmentButton>)}
               </IonSegment>
             </IonCol>
-            {p.extra && <IonCol size="12" sizeMd="5" sizeLg="3">{p.extra}</IonCol>}
+            {p.extra && <IonCol size="12" sizeMd="5" sizeXl="3">{p.extra}</IonCol>}
             <IonCol>
               <IonSearchbar value={p.query} placeholder={"Buscar " + p.title.toLowerCase()}
                 aria-label={"Buscar " + p.title.toLowerCase()} onIonInput={e => p.search(e.detail.value ?? "")}/>
             </IonCol>
+            {!p.archived && <IonCol size="auto">
+              <IonButton onClick={p.create}><IonIcon slot="start" icon={addOutline}/>{p.add}</IonButton>
+            </IonCol>}
           </IonRow>
           {p.status === "loading" ? <IonSpinner aria-label="Cargando"/> :
             p.status === "error" ? <IonItem role="alert">No se pudo cargar el listado.

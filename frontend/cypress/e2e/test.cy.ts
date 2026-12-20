@@ -1,3 +1,17 @@
+beforeEach(() => {
+  cy.intercept("GET", "**/api/me/", { id:1, name:"Ana Gil", photo:null });
+  cy.intercept("POST", "**/api/logout/", {statusCode:204}).as("logout");
+});
+
+function assertSelected(label: string) {
+  cy.get('ion-menu ion-item[aria-current="page"]').should("have.length", 1).and("contain", label);
+  cy.get("ion-menu ion-item").should(items => {
+    const active = [...items].filter(item => getComputedStyle(item).getPropertyValue("--background").trim() === "#f6edf1");
+    expect(active).to.have.length(1);
+    expect(active[0].textContent).to.contain(label);
+  });
+}
+
 describe("Navegación HBGDates", () => {
   it("permite recorrer el panel, crear un servicio y volver al login", () => {
     cy.viewport(1280, 800);
@@ -12,14 +26,16 @@ describe("Navegación HBGDates", () => {
     cy.get("#password input").type("demo");
     cy.contains("ion-button", "Entrar").click();
     cy.wait("@login").its("request.body").should("deep.equal", { username: "demo", password: "demo" });
-    cy.contains(".hbg-heading", "Mis citas").should("be.visible");
+    cy.contains(".hbg-header .hbg-heading", "Mis citas").should("be.visible");
+    cy.contains(".hbg-header .hbg-account", "Ana Gil").should("be.visible");
     cy.contains("ion-item", "Servicios").click();
-    cy.contains("ion-item", "Servicios").should("have.attr", "aria-current", "page");
+    assertSelected("Servicios");
     cy.contains("ion-button", "Añadir servicio").click();
     cy.get("ion-modal ion-input input").first().type("Prueba");
     cy.contains("ion-modal ion-button", "Guardar").click();
     cy.wait("@save").its("request.body").should("include", { name: "Prueba", is_active: true });
     cy.contains("ion-item", "Clientas").click();
+    assertSelected("Clientas");
     cy.contains("ion-button", "Añadir clienta").click();
     cy.get("ion-modal ion-select").should("have.length", 2);
     cy.get("ion-modal ion-select").last().click();
@@ -28,8 +44,12 @@ describe("Navegación HBGDates", () => {
     cy.get("ion-modal ion-select").last().should("have.prop", "value", "DRY");
     cy.contains("ion-modal ion-button", "Cancelar").click();
     cy.contains("ion-item", "Ubicaciones").click();
+    assertSelected("Ubicaciones");
     cy.contains(".hbg-heading", "Ubicaciones").should("be.visible");
-    cy.contains("ion-item", "Cerrar sesión").click();
+    cy.get(".hbg-account:visible").click();
+    cy.contains("ion-popover ion-item", "Cerrar sesión").click();
+    cy.contains("ion-alert button", "En este dispositivo").click();
+    cy.wait("@logout").its("request.body.all").should("equal", false);
     cy.location("pathname").should("eq", "/login");
   });
   it("filtra y busca ubicaciones en móvil", () => {
@@ -39,6 +59,8 @@ describe("Navegación HBGDates", () => {
       { id: 2, name: "Hotel Centro", address: "Mayor 2", city: "Madrid", province: "Madrid", kind: "HOTEL" },
     ]);
     cy.visit("/locations", { onBeforeLoad: win => win.localStorage.setItem("access_token", "demo") });
+    cy.contains(".hbg-header .hbg-heading", "Ubicaciones").should("be.visible");
+    cy.contains(".hbg-header .hbg-account", "Ana Gil").should("be.visible");
     cy.contains("ion-card-title", "Casa familiar").should("be.visible");
     cy.get("ion-searchbar input").type("avila");
     cy.contains("ion-card-title", "Hotel Centro").should("not.exist");
@@ -128,4 +150,33 @@ it("agrupa las tarjetas por reserva y mantiene las citas individuales visibles",
   cy.contains("ion-card", "Servicio 2").should("not.be.visible");
   cy.get("ion-searchbar input").type("Servicio 2");
   cy.get("@group").should("contain", "1 de 2 citas").and("contain", "10:00 – 12:00");
+});
+
+it("protege las rutas, recuerda la sesión y permite cambiar la contraseña y cerrar todas", () => {
+  cy.viewport(1280, 900);
+  cy.intercept("POST", "**/api/token/", { access:"demo", refresh:"renew" });
+  cy.intercept("GET", "**/api/customers/*", []);
+  cy.intercept("POST", "**/api/password/", { statusCode:204 }).as("changePassword");
+  cy.visit("/customers");
+  cy.location("pathname").should("eq", "/login");
+  cy.get("#username input").type("demo");
+  cy.get("#password input").type("demo");
+  cy.get("ion-checkbox").click();
+  cy.contains("ion-button", "Entrar").click();
+  cy.location("pathname").should("eq", "/customers");
+  cy.window().its("localStorage").invoke("getItem", "refresh_token").should("eq","renew");
+  cy.reload();
+  cy.get("ion-menu").should("not.contain", "Ana Gil").and("not.contain", "Cerrar sesión");
+  cy.get(".hbg-account:visible").click();
+  cy.contains("ion-popover ion-item", "Cambiar contraseña").click();
+  cy.get("ion-modal input").eq(0).type("demo");
+  cy.get("ion-modal input").eq(1).type("Nueva_Clave99");
+  cy.get("ion-modal input").eq(2).type("Nueva_Clave99");
+  cy.contains("ion-modal ion-button", "Guardar").click();
+  cy.wait("@changePassword").its("request.body.current_password").should("eq","demo");
+  cy.get(".hbg-account:visible").click();
+  cy.contains("ion-popover ion-item", "Cerrar sesión").click();
+  cy.contains("ion-alert button", "En todos los dispositivos").click();
+  cy.wait("@logout").its("request.body.all").should("equal", true);
+  cy.location("pathname").should("eq", "/login");
 });

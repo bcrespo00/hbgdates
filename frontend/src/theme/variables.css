@@ -22,16 +22,46 @@
   overflow-wrap: anywhere;
 }
 .hbg-brand { display: inline-flex; align-items: center; gap: 8px; font-size: 24px; }
-.hbg-heading { font-size: clamp(26px, 4vw, 40px); }
-.hbg-main { max-width: 1280px; --ion-grid-padding: clamp(12px, 3vw, 40px); }
+.hbg-layout ion-header ion-toolbar { --min-height: 68px; }
+.hbg-heading { font-size: clamp(20px, 2.2vw, 26px); padding-inline: clamp(8px, 2vw, 28px); }
+.hbg-account {
+  text-transform: none; --color: var(--ion-color-primary-contrast);
+  margin-inline-end: clamp(12px, 2vw, 28px); font-weight: 500;
+}
+.hbg-account ion-icon.account-chevron { font-size: 15px; margin-inline-start: 4px; }
+.hbg-account > ion-text {
+  margin-inline-end: 8px;
+  max-width: min(32vw, 320px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.hbg-account ion-avatar { width: 36px; height: 36px; }
+.hbg-account ion-icon { font-size: 34px; }
+@media (max-width: 480px) {
+  .hbg-account { font-size: 14px; margin-inline-end: 4px; }
+  .hbg-account > ion-text { margin-inline-end: 4px; max-width: 22vw; }
+  .hbg-account ion-avatar { width: 30px; height: 30px; }
+}
+.hbg-main {
+  --ion-grid-column-padding: 5px;
+}
+.hbg-main ion-card { margin: 0; }
+.hbg-main ion-card-header { padding: 12px 14px 6px; }
+.hbg-main ion-card-content { padding: 6px 14px 10px; }
+.hbg-main ion-list-header { min-height: 36px; padding-inline-start: 6px; }
+.hbg-main ion-searchbar { padding: 0; }
+.hbg-main .list-controls { margin-bottom: 6px; }
+.hbg-main .list-controls ion-col:has(ion-searchbar) { min-width: min(210px, 100%); }
+.hbg-main .list-controls ion-button { margin-inline: 0; }
+.hbg-main ion-accordion-group { margin: 6px 5px; }
+.hbg-main ion-card.ion-text-center { margin: 5px; }
 .hbg-layout { --side-width: 260px; --side-min-width: 230px; }
 .hbg-layout ion-content, .hbg-login { --background: var(--canvas); }
 ion-menu ion-content { --background: white !important; }
-ion-menu .hbg-brand { margin: 20px 10px 32px; }
+ion-menu .hbg-brand { vertical-align: middle; color: var(--ion-color-primary-contrast); }
+ion-menu .hbg-brand ion-icon { color: inherit; }
 ion-menu ion-item { --border-radius: 12px; margin-bottom: 6px; }
-ion-menu ion-item[aria-current] { --background: var(--blush); --color: var(--wine); }
-ion-menu ion-icon, ion-menu-button { color: var(--wine); }
-.hbg-header .hbg-brand { font-size: 19px; }
+ion-menu ion-item[aria-current="page"] { --background: var(--blush); --color: var(--wine); }
+ion-menu ion-icon { color: var(--wine); }
+.hbg-header ion-menu-button { color: var(--ion-color-primary-contrast); }
 .hbg-login::part(scroll) { display: flex; }
 .hbg-login ion-grid { width: min(100%, 460px); margin: auto; flex: none; }
 ion-card { border-radius: 18px; box-shadow: 0 4px 20px #4819320c; overflow-wrap: anywhere; }
@@ -43,9 +73,7 @@ ion-searchbar { --box-shadow: none !important; --border-radius: 12px !important;
 ion-modal ion-list-header { padding-inline-start: 0; color: var(--wine); }
 ion-modal ion-checkbox { white-space: normal; }
 ion-modal [disabled] { opacity: 1; }
-@media (min-width: 992px) {
-  .hbg-header { display: none; }
-}
+
 
 .booking-modal ion-datetime { margin-inline: auto; }
 .booking-modal .booking-date { min-height: 54px; margin: 0; }

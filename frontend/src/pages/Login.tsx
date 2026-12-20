@@ -1,10 +1,10 @@
-import { IonButton, IonCard, IonCardContent, IonCardTitle, IonContent, IonGrid, IonIcon, IonInput, IonPage, IonText } from "@ionic/react";
+import { IonButton, IonCheckbox, IonCard, IonCardContent, IonCardTitle, IonContent, IonGrid, IonIcon, IonInput, IonPage, IonText } from "@ionic/react";
 import { eyeOutline, eyeOffOutline } from "ionicons/icons";
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useAuth } from "../services/authContext";
 import Brand from "../components/Brand";
 import { ApiError } from "../services/api";
-import { login } from "../services/authService";
+
 
 
 export default function Login() {
@@ -13,7 +13,8 @@ export default function Login() {
   const [visible, setVisible] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const navigate = useNavigate();
+  const { signIn } = useAuth();
+  const [remember, setRemember] = useState(false);
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -22,13 +23,7 @@ export default function Login() {
     setError("");
     setLoading(true);
     try {
-      const response = await login({ username: username.trim(), password });
-      localStorage.setItem("access_token", response.access);
-      localStorage.setItem("refresh_token", response.refresh);
-      setUsername("");
-      setPassword("");
-      setVisible(false);
-      navigate("/appointments", { replace: true });
+      await signIn({username:username.trim(), password}, remember);
     } catch (reason) {
       setError(reason instanceof ApiError && [400, 401].includes(reason.status)
         ? "Usuario o contraseña incorrectos."
@@ -58,6 +53,8 @@ export default function Login() {
                     <IonIcon slot="icon-only" icon={visible ? eyeOffOutline : eyeOutline}/>
                   </IonButton>
                 </IonInput>
+                <IonCheckbox labelPlacement="end" className="ion-margin-bottom" checked={remember}
+                  onIonChange={e => setRemember(e.detail.checked)}>Recordarme durante 30 días</IonCheckbox>
                 {error && <IonText color="danger" role="alert">{error}</IonText>}
                 <IonButton type="submit" expand="block" disabled={loading}>{loading ? "Entrando…" : "Entrar"}</IonButton>
               </form>

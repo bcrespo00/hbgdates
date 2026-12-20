@@ -1,14 +1,20 @@
-import { IonButtons, IonHeader, IonMenuButton, IonToolbar } from "@ionic/react";
-import Brand from "./Brand";
+import {
+  IonButtons, IonHeader, IonMenuButton, IonTitle, IonToolbar,
+} from "@ionic/react";
+import AccountActions from "./AccountActions";
+import { useContext } from "react";
+import { AuthContext } from "../services/authContext";
 
-export default function PageHeader() {
+export default function PageHeader({ title }: { title: string }) {
+  const user = useContext(AuthContext)?.user;
   return (
     <IonHeader className="hbg-header ion-no-border">
-      <IonToolbar>
+      <IonToolbar color="primary" mode="md">
         <IonButtons slot="start">
-          <IonMenuButton aria-label="Abrir menú" />
+          <IonMenuButton aria-label="Abrir menú"/>
         </IonButtons>
-        <Brand />
+        <IonTitle className="hbg-heading" role="heading" aria-level={1}>{title}</IonTitle>
+        {user && <IonButtons slot="end"><AccountActions/></IonButtons>}
       </IonToolbar>
     </IonHeader>
   );

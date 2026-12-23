@@ -13,6 +13,55 @@ function assertSelected(label: string) {
 }
 
 describe("Navegación HBGDates", () => {
+  it("consulta los detalles sin salir del resumen",()=>{
+    cy.viewport(1280,850);
+    cy.intercept("GET","**/api/dashboard/summary/",{day:"2026-03-10",today:2,finished:1,pending:3,
+      completed:10,customers:7,occupancy:{minutes:60,capacity:120,percent:50},net:100,result:85,
+      materials:{income:5,expense:20},upcoming:[],popular:[{name:"Novia",total:4}]});
+    cy.intercept("GET","**/api/dashboard/finances/*",{
+      totals:{deposits:0,payments:100,refunds:0,net:100},materials:{income:5,expense:20},
+      distribution:{personal:0,home:0,fund:0,release:0},balances:{services:[],due:0,deposit_due:0,credit:0,forecast:0,provisional:0},
+      trend:[{month:"2026-02",net:0},{month:"2026-03",net:100}],methods:[],recent:[],page:1,pages:1,count:0,
+    });
+    cy.intercept("GET","**/api/calendar/",{requests:[],hours:[],exceptions:[],settings:{},version:1});
+    cy.intercept("GET","**/api/calendar/agenda/*",{});
+    cy.intercept("GET","**/api/customers/",[]);
+    const day=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"});
+    cy.intercept("GET","**/api/reservations/",[{id:1,participants:[{customer_name:"Eva Gil",appointments:[
+      {appointment_date:day+"T10:00:00Z",estimated_duration:60,status:"COMPLETED",service_name:"Novia"},
+      {appointment_date:day+"T12:00:00Z",estimated_duration:60,status:"CONFIRMED",service_name:"Fiesta"},
+    ]}]}]);
+    cy.visit("/dashboard/summary",{onBeforeLoad:w=>w.localStorage.setItem("access_token","demo")});
+    cy.contains("ion-card","Solicitudes pendientes").should("contain","3");
+    cy.contains("ion-card","Ocupación").should("contain","50 %");
+    cy.contains("ion-card","Resultado del mes").should("contain","85");
+    for(const [label,content] of [["Citas de hoy","Fiesta"],["Completadas hoy","Novia"],
+      ["Solicitudes pendientes","Solicitudes pendientes · 0"],["Resultado del mes","Cobrado neto"],
+      ["Abrir agenda","Nueva reserva"],["Horario semanal","Añadir tramo"],["Ver finanzas","Cobrado neto"]]){
+      cy.contains("ion-card[button], ion-button, ion-card-subtitle",label).click();
+      cy.contains("ion-modal",content).should("exist");
+      if(label==="Completadas hoy") cy.get("ion-modal").should("not.contain","Fiesta");
+      cy.location("pathname").should("eq","/dashboard/summary");
+      cy.contains("ion-modal ion-button","Cerrar").click();
+      cy.get("ion-modal").should("not.exist");
+    }
+  });
+  it("edita el perfil desde la cabecera y refresca el nombre y la foto", () => {
+    cy.viewport(1280,850);
+    const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=";
+    cy.intercept("GET","**/api/reservations/",[]);
+    cy.intercept("GET","**/api/me/",{id:1,name:"Ana Gil",first_name:"Ana",last_name:"Gil",photo:null});
+    cy.intercept("PATCH","**/api/me/",{id:1,name:"Eva Gil",first_name:"Eva",last_name:"Gil",photo:"data:image/png;base64,"+png}).as("profile");
+    cy.visit("/appointments",{onBeforeLoad:win=>win.localStorage.setItem("access_token","demo")});
+    cy.get(".hbg-account:visible").click();
+    cy.contains("ion-popover ion-item","Mi perfil").click();
+    cy.get("ion-modal ion-input input").first().should("have.value","Ana").clear().type("Eva");
+    cy.get("ion-modal input[type=file]").selectFile({contents:Cypress.Buffer.from(png,"base64"),fileName:"foto.png",mimeType:"image/png"},{force:true});
+    cy.contains("ion-modal ion-button","Quitar foto").should("be.visible");
+    cy.contains("ion-modal ion-button","Guardar").click();
+    cy.wait("@profile").its("request.headers.content-type").should("include","multipart/form-data");
+    cy.get(".hbg-account:visible").should("contain","Eva Gil").find("ion-avatar").should("exist");
+  });
   it("abre Finanzas desde el panel y consulta el neto del mes", () => {
     cy.viewport(1280, 850);
     cy.intercept("GET", "**/api/reservations/", []);

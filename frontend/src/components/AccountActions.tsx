@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react";
 import { useAuth } from "../services/authContext";
 import { apiFetch, ApiError } from "../services/api";
 import Editor from "./Editor";
+import ProfileEditor from "./ProfileEditor";
 
 export default function AccountActions() {
   const { user, signOut } = useAuth();
@@ -12,6 +13,7 @@ export default function AccountActions() {
   const [expanded, setExpanded] = useState(false);
   const [logout, setLogout] = useState(false);
   const [password, setPassword] = useState(false);
+  const [profile, setProfile] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -59,10 +61,14 @@ export default function AccountActions() {
     <IonPopover ref={menu} trigger={trigger} side="bottom" alignment="end" aria-label="Cuenta"
       onWillPresent={() => setExpanded(true)} onDidDismiss={event => {
         setExpanded(false);
+        if (event.detail.role === "profile") setProfile(true);
         if (event.detail.role === "password") setPassword(true);
         if (event.detail.role === "logout") setLogout(true);
       }}>
       <IonList lines="none">
+        <IonItem button detail={false} onClick={() => menu.current?.dismiss(null, "profile")}>
+          <IonIcon slot="start" icon={personCircleOutline}/><IonLabel>Mi perfil</IonLabel>
+        </IonItem>
         <IonItem button disabled={busy} lines="none" detail={false} onClick={() => menu.current?.dismiss(null, "password")}>
           <IonIcon slot="start" icon={keyOutline}/><IonLabel>Cambiar contraseña</IonLabel>
         </IonItem>
@@ -71,6 +77,8 @@ export default function AccountActions() {
         </IonItem>
       </IonList>
     </IonPopover>
+    {profile && user && <ProfileEditor user={user} close={()=>setProfile(false)}
+      done={()=>{setProfile(false);setMessage("Perfil actualizado.");}}/>}
     <IonAlert isOpen={logout} header="Cerrar sesión" buttons={[
       {text:"En este dispositivo", role:"device"}, {text:"En todos los dispositivos", role:"all"},
       {text:"Cancelar", role:"cancel"},

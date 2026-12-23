@@ -6,8 +6,10 @@ import { apiFetch, clearSession, persistSession, sessionStore } from "../service
 import { login } from "../services/authService";
 import type { LoginRequest } from "../models/Auth";
 import Login from "../pages/Login";
+import PublicBooking from "../pages/PublicBooking";
+import {calendarRoutes} from "../models/Calendar";
 
-const routes = ["/appointments", "/locations", "/services", "/customers", "/dashboard/finances"];
+const routes = ["/appointments", "/locations", "/services", "/customers", "/dashboard/summary", "/dashboard/finances", ...Object.keys(calendarRoutes)];
 
 export default function AuthProvider({children}: {children: ReactNode}) {
   const location = useLocation();
@@ -74,10 +76,12 @@ export default function AuthProvider({children}: {children: ReactNode}) {
     window.location.replace("/login");
   }
 
+  if(location.pathname==="/reservar") return <PublicBooking/>;
+  if(location.pathname==="/agenda") return <Navigate replace to="/calendar/agenda"/>;
   const target = routes.includes(location.state?.from) ? location.state.from : "/appointments";
   const privateRoute = routes.includes(location.pathname);
   return (
-    <AuthContext.Provider value={{user, signIn, signOut}}>
+    <AuthContext.Provider value={{user, signIn, signOut, updateProfile:setUser}}>
       {phase !== "ready" ? <IonPage><IonContent className="ion-padding ion-text-center">
         {phase === "checking" ? <IonSpinner aria-label="Validando sesión"/> : <>
           <IonText>No se ha podido comprobar tu sesión. Revisa la conexión.</IonText>

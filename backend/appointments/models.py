@@ -120,7 +120,33 @@ class DiscountedBooking(BookingBase):
     discount_value = models.DecimalField(max_digits=10, decimal_places=2, default=0)
 
 
+class CalendarSettings(BookingBase):
+    slot_interval = models.PositiveSmallIntegerField(default=30)
+    travel_before = models.PositiveSmallIntegerField(default=15)
+    travel_after = models.PositiveSmallIntegerField(default=15)
+    minimum_notice = models.PositiveIntegerField(default=24)
+    cancellation_notice = models.PositiveIntegerField(default=48)
+
+
+class WorkingHours(BookingBase):
+    weekday = models.PositiveSmallIntegerField()
+    start_time = models.TimeField()
+    end_time = models.TimeField()
+
+
+class AvailabilityException(BookingBase):
+    start_date = models.DateField()
+    end_date = models.DateField()
+    start_time = models.TimeField(null=True, blank=True)
+    end_time = models.TimeField(null=True, blank=True)
+    kind = models.CharField(max_length=5, choices=[("BLOCK", "Bloqueo"), ("OPEN", "Apertura")])
+    reason = models.CharField(max_length=200, blank=True)
+
+
 class Reservation(DiscountedBooking):
+    travel_before = models.PositiveSmallIntegerField(default=0)
+    travel_after = models.PositiveSmallIntegerField(default=0)
+    public_request = models.JSONField(null=True, blank=True)
     customer = models.ForeignKey(Customer, on_delete=models.PROTECT, null=True)
     user = models.ForeignKey("users.User", on_delete=models.SET_NULL, null=True, blank=True)
     place = models.ForeignKey(Place, on_delete=models.PROTECT, null=True, blank=True)

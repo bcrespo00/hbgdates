@@ -127,6 +127,10 @@ function History({report, summary, go, open}: {
 }
 
 export default function Finances() {
+  return <IonPage><PageHeader title="Finanzas"/><FinanceContent/></IonPage>;
+}
+
+export function FinanceContent() {
   const now = new Date();
   const today = local(now.toISOString()).slice(0,10);
   const [tab, change] = useState<Tab>("summary");
@@ -172,8 +176,7 @@ export default function Finances() {
     catch { notify("No se pudo abrir la reserva."); }
   }
   const rows = report?.pending?.filter(r => normalize(["#"+r.id,r.name,...r.names].join(" ")).includes(normalize(search.trim())));
-  return <IonPage>
-    <PageHeader title="Finanzas"/>
+  return <>
     <IonContent><IonGrid className="hbg-main ion-padding">
       <IonSegment scrollable value={tab} onIonChange={e => switchTab(e.detail.value as Tab)}>
         {Object.entries(tabs).map(([id,title]) => <IonSegmentButton key={id} value={id}>{title}</IonSegmentButton>)}
@@ -233,5 +236,5 @@ export default function Finances() {
       refresh(n=>n+1);notify("Movimiento guardado.");
     }}/>}
     <IonToast isOpen={!!toast} message={toast} duration={2800} onDidDismiss={()=>notify("")}/>
-  </IonPage>;
+  </>;
 }

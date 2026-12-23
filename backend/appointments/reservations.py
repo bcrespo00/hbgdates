@@ -11,6 +11,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from .models import Appointment, Customer, PaymentMovement, Place, Reservation, ReservationParticipant, Service
+from .schedule import lock_calendar, schedule_warning
 from .payments import MovementSerializer, collect_completed, payment_summary, register_movement
 
 
@@ -107,7 +108,7 @@ def summary(booking):
                 discount_type=booking.discount_type, discount_value=booking.discount_value,
                 deposit_amount=booking.deposit_amount, deposit_manual=booking.deposit_manual,
                 participants=groups, other_details=booking.other_details,
-                total=total, pending=pending,
+                total=total, pending=pending, travel_before=booking.travel_before, travel_after=booking.travel_after,
                 payments=payment_summary(booking, total, pending, state))
 
 
@@ -118,7 +119,7 @@ def full_name(customer):
 def bookings():
     guests = ReservationParticipant.objects.filter(is_deleted=False).select_related("customer").prefetch_related(
         Prefetch("appointments", queryset=Appointment.objects.filter(is_deleted=False).select_related("service").order_by("appointment_date")))
-    return Reservation.objects.filter(is_deleted=False).select_related("customer", "place").prefetch_related(
+    return Reservation.objects.filter(is_deleted=False, public_request__isnull=True).select_related("customer", "place").prefetch_related(
         Prefetch("participants", queryset=guests),
         Prefetch("movements", queryset=PaymentMovement.objects.filter(is_deleted=False)))
 
@@ -165,21 +166,6 @@ def save_slot(slot, data, guest, actor, place_changed):
     save(slot, dict(data, participant=guest), actor)
 
 
-def check_overlap(changed):
-    if not changed:
-        return
-    others = Appointment.objects.filter(is_deleted=False, participant__is_deleted=False,
-        participant__reservation__is_deleted=False).exclude(status="CANCELLED").exclude(pk__in=[s.pk for s in changed])
-    windows = [(start, start + timedelta(minutes=duration or 15))
-               for start, duration in others.values_list("appointment_date", "estimated_duration")]
-    for slot in changed:
-        start = slot.appointment_date
-        end = start + timedelta(minutes=slot.estimated_duration or 15)
-        if any(start < right and end > left for left, right in windows):
-            raise Conflict({"overlap": "Hay citas que coinciden en horario. ¿Guardar de todas formas?"})
-        windows.append((start, end))
-
-
 class ReservationViewSet(viewsets.ViewSet):
     permission_classes = [IsAuthenticated]
 
@@ -188,7 +174,7 @@ class ReservationViewSet(viewsets.ViewSet):
     def payments(self, request, pk=None):
         created = False
         if request.method == "POST":
-            parent = get_object_or_404(Reservation.objects.select_for_update(), pk=pk, is_deleted=False)
+            parent = get_object_or_404(Reservation.objects.select_for_update(), pk=pk, is_deleted=False, public_request__isnull=True)
             # Recalculate after locking: another device may have paid or edited the booking.
             due = summary(bookings().get(pk=parent.pk))["payments"]["due"]
             created = register_movement(parent, request, due)
@@ -213,10 +199,11 @@ class ReservationViewSet(viewsets.ViewSet):
 
     @transaction.atomic
     def update(self, request, pk=None):
+        config = lock_calendar()
         serializer = Booking(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        booking = get_object_or_404(Reservation.objects.select_for_update(), pk=pk, is_deleted=False) if pk else Reservation()
+        booking = get_object_or_404(Reservation.objects.select_for_update(), pk=pk, is_deleted=False, public_request__isnull=True) if pk else Reservation()
         if data.pop("version", None) != booking.version and pk:
             raise Conflict("La reserva ha cambiado. Actualiza el listado antes de continuar.")
         for field in ("customer", "place"):
@@ -227,6 +214,10 @@ class ReservationViewSet(viewsets.ViewSet):
         allow = data.pop("allow_overlap")
         actor = request.user.email or request.user.get_username()
         place_changed = booking.place != data["place"]
+        if not pk or place_changed:
+            outside = data["place"] and data["place"].kind != "STUDIO"
+            booking.travel_before = config.travel_before if outside else 0
+            booking.travel_after = config.travel_after if outside else 0
         save(booking, data, actor)
         existing = {s.pk: s for s in Appointment.objects.filter(participant__reservation=booking, is_deleted=False)}
         seen, changed = set(), []
@@ -253,7 +244,7 @@ class ReservationViewSet(viewsets.ViewSet):
                     completing = True
                 if slot.status != "CANCELLED":
                     deposit += slot.suggested_deposit
-                    if before != (slot.appointment_date, slot.estimated_duration, slot.status):
+                    if place_changed or before != (slot.appointment_date, slot.estimated_duration, slot.status):
                         changed.append(slot)
         invalid_links = Appointment.objects.filter(
             participant__reservation=booking, related_appointment__isnull=False,
@@ -269,7 +260,9 @@ class ReservationViewSet(viewsets.ViewSet):
             guest.updated_by = actor
             guest.delete()
         if not allow:
-            check_overlap(changed)
+            warning = schedule_warning(booking, changed)
+            if warning:
+                raise Conflict({"overlap": warning})
         if not booking.deposit_manual:
             booking.deposit_amount = deposit
             booking.save(update_fields=["deposit_amount"])

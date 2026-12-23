@@ -1,16 +1,15 @@
 import {
-  IonAccordion, IonAccordionGroup, IonAlert, IonButton, IonCard, IonCardContent,
+  IonAccordion, IonAccordionGroup, IonButton, IonCard, IonCardContent,
   IonCardHeader, IonCardSubtitle, IonCardTitle, IonCol, IonContent, IonDatetime, IonGrid,
   IonItem, IonNote, IonItemGroup, IonLabel, IonListHeader, IonPage, IonRow, IonSearchbar, IonSegment,
-  IonSegmentButton, IonSelect, IonSelectOption, IonSpinner, IonText, IonToast, useIonViewWillEnter,
+  IonSegmentButton, IonSelect, IonSelectOption, IonSpinner, IonText, useIonViewWillEnter,
 } from "@ionic/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Payments, { PaymentBadge } from "./Payments";
+import {problem, useBookingEditor} from "./useBookingEditor";
 import PageHeader from "../components/PageHeader";
 import { normalize } from "../components/useCatalog";
-import { ApiError, apiFetch } from "../services/api";
-import { getServices } from "../services/serviceServices";
-import BookingEditor, { type Catalogs } from "./BookingEditor";
+import {apiFetch} from "../services/api";
 import { canChange, calendarMax, euro, groupChange, groupTime, groupStates, local, newBooking, states, time,
   type Reservation, type Slot, type Status } from "../models/Reservation";
 
@@ -19,15 +18,6 @@ const actions: Partial<Record<Status, string>> = {
   CONFIRMED: "Confirmar", CANCELLED: "Cancelar", COMPLETED: "Completar", PENDING: "Recuperar",
 };
 
-function problem(reason: unknown) {
-  if (!(reason instanceof ApiError)) return "No se pudo conectar. Vuelve a intentarlo.";
-  function messages(value: unknown): string {
-    if (value && typeof value === "object") return Object.values(value).map(messages).filter(Boolean).join(" ");
-    return String(value ?? "");
-  }
-  return messages(reason.details) || "Comprueba los datos de la reserva.";
-}
-
 export default function Appointments() {
   const [rows, setRows] = useState<Reservation[]>([]);
   const [paymentId, setPaymentId] = useState<number>();
@@ -35,23 +25,21 @@ export default function Appointments() {
   const updatePayment = useCallback((updated: Reservation) => {
     setRows(previous => previous.map(r => r.id === updated.id ? updated : r));
   }, []);
-  const [catalogs, setCatalogs] = useState<Catalogs>({customers:[], places:[], services:[]});
-  const [draft, setDraft] = useState<Reservation | null>(null);
   const [query, search] = useState("");
   const [period, setPeriod] = useState(periods[0]);
   const [date, setDate] = useState("");
   const [filter, setFilter] = useState("");
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
   const [revision, refresh] = useState(0);
   const entered = useRef(false);
   useIonViewWillEnter(() => {
     if (entered.current) refresh(n => n + 1);
     entered.current = true;
   });
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [prompt, setPrompt] = useState<{row: Reservation; message: string; overlap: boolean} | null>(null);
+  const {editor,open,busy,draft,error,setError,setPrompt,setNotice} = useBookingEditor(rows,(saved,created)=>{
+    setRows(previous => [...previous.filter(r => r.id !== saved.id), saved]);
+    if (created) {setFilter(""); search(""); setDate(""); setPeriod("Todas");}
+  });
 
   useEffect(() => {
     let current = true;
@@ -62,46 +50,7 @@ export default function Appointments() {
     }).catch(e => { if (current) setError(problem(e)); })
       .finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
-  }, [revision]);
-
-  async function open(row: Reservation) {
-    setBusy(true);
-    setError("");
-    try {
-      const [customers, places, services] = await Promise.all([
-        apiFetch<{id:number; name:string; surname:string}[]>("/customers/"),
-        apiFetch<{id:number; name:string; city:string}[]>("/places/"), getServices(),
-      ]);
-      setCatalogs({services, customers:customers.map(c => ({id:c.id, name:c.name + " " + c.surname})),
-        places:places.map(p => ({id:p.id, name:p.name + " · " + p.city}))});
-      setDraft(row);
-    } catch (e) { setError(problem(e)); }
-    finally { setBusy(false); }
-  }
-
-  async function save(row: Reservation, allow = false) {
-    if (busy) return;
-    setError("");
-    if (!row.customer || row.participants.some(g => !g.customer || g.appointments.some(a => !a.service))) {
-      setError("Selecciona responsable, clienta y servicio para cada cita.");
-      return;
-    }
-    setBusy(true);
-    try {
-      const saved = await apiFetch<Reservation & {collected?: number}>(row.id ? "/reservations/" + row.id + "/" : "/reservations/", {
-        method: row.id ? "PUT" : "POST", headers: {"Content-Type":"application/json"},
-        body: JSON.stringify({...row, allow_overlap:allow}),
-      });
-      setRows(previous => [...previous.filter(r => r.id !== saved.id), saved]);
-      setDraft(null);
-      setNotice(saved.collected ? "Cobro registrado · " + euro(saved.collected) : "Reserva guardada.");
-      if (!row.id) { setFilter(""); search(""); setDate(""); setPeriod("Todas"); }
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 409 && e.details.overlap)
-        setPrompt({row, message:String(e.details.overlap), overlap:true});
-      else setError(problem(e));
-    } finally { setBusy(false); }
-  }
+  }, [revision,setError]);
 
   function change(row: Reservation, slot: Slot | null, status: Status) {
     const next = slot ? {...row, participants:row.participants.map(g => ({...g,
@@ -236,12 +185,7 @@ export default function Appointments() {
       </IonGrid>
       {paymentRow && <Payments row={paymentRow} close={() => setPaymentId(undefined)} update={updatePayment}
         done={() => { setPaymentId(undefined); setNotice("Movimiento registrado."); }}/>}
-      {draft && <BookingEditor initial={draft} catalogs={catalogs} rows={rows} save={save} busy={busy} error={error}
-        close={() => {setDraft(null); setError("");}}/>}
-      {prompt && <IonAlert isOpen header={prompt.overlap ? "Solapamiento" : "Cambiar estado"} message={prompt.message}
-        buttons={[{text:"Volver", role:"cancel"}, {text:prompt.overlap ? "Guardar igualmente" : "Continuar", role:"confirm"}]}
-        onDidDismiss={e => {setPrompt(null); if (e.detail.role === "confirm") save(prompt.row, prompt.overlap); }}/>}
-      <IonToast isOpen={!!notice} message={notice} duration={2000} onDidDismiss={() => setNotice("")}/>
+      {editor}
     </IonContent>
   </IonPage>;
 }
